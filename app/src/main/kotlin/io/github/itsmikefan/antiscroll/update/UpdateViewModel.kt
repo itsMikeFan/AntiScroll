@@ -34,10 +34,11 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     val canInstall get() = updater.canInstall()
 
     init {
-        if (enabled) check(prompt = true)
+        if (enabled) check(prompt = true, quiet = true)
     }
 
-    fun check(prompt: Boolean = false) {
+    /** [prompt]: open the update dialog when one is found. [quiet]: stay silent on errors (launch check). */
+    fun check(prompt: Boolean = false, quiet: Boolean = false) {
         if (!enabled || status is UpdateStatus.Checking || status is UpdateStatus.Downloading) return
         status = UpdateStatus.Checking
         viewModelScope.launch {
@@ -51,7 +52,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 // A silent launch check stays quiet offline; a manual check shows the error.
-                if (prompt) UpdateStatus.Idle else UpdateStatus.Failed(e.message ?: e.javaClass.simpleName)
+                if (quiet) UpdateStatus.Idle else UpdateStatus.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
     }

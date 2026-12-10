@@ -27,6 +27,7 @@ import io.github.itsmikefan.antiscroll.Diagnostics
 import io.github.itsmikefan.antiscroll.Prefs
 import io.github.itsmikefan.antiscroll.R
 import io.github.itsmikefan.antiscroll.update.UpdateSettingsSection
+import io.github.itsmikefan.antiscroll.update.UpdateStatus
 import io.github.itsmikefan.antiscroll.update.UpdateViewModel
 import java.io.File
 
@@ -36,7 +37,7 @@ fun SettingsScreen(prefs: Prefs, updates: UpdateViewModel, onSetup: () -> Unit) 
     SectionCard(stringResource(R.string.updates)) { UpdateSettingsSection(updates) }
     PermissionsCard(onSetup)
     DiagnosticsCard(prefs)
-    AboutCard()
+    AboutCard(updates)
 }
 
 @Composable
@@ -124,13 +125,25 @@ private fun Column16(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AboutCard() {
+private fun AboutCard(updates: UpdateViewModel) {
     val context = LocalContext.current
     SectionCard(stringResource(R.string.about)) {
         Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
         Hint(stringResource(R.string.not_affiliated))
         WideButton(stringResource(R.string.source_code), primary = false) {
             SystemSettings.openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPO}")
+        }
+        if (updates.enabled) {
+            // prompt = true: a found update opens the update dialog right here.
+            WideButton(stringResource(R.string.update_check), primary = false, enabled = updates.status != UpdateStatus.Checking) {
+                updates.check(prompt = true)
+            }
+            when (val s = updates.status) {
+                UpdateStatus.Checking -> Hint(stringResource(R.string.update_checking))
+                UpdateStatus.UpToDate -> Hint(stringResource(R.string.update_up_to_date))
+                is UpdateStatus.Failed -> Hint(stringResource(R.string.update_failed, s.message))
+                else -> Unit
+            }
         }
     }
 }

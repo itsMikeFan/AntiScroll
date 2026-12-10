@@ -1,6 +1,7 @@
 package io.github.itsmikefan.antiscroll
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
 import android.os.Handler
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
@@ -61,10 +62,18 @@ class ReelsBlocker(
         else -> false
     }
 
-    /** The Home tab, only from inside the nav bar, climbing to its clickable parent. */
+    /** The Home tab: inside the nav bar container, or else in the bottom strip of the screen. Climbs to its clickable parent. */
     private fun findClickable(root: AccessibilityNodeInfo, m: NodeMatcher): AccessibilityNodeInfo? {
-        var n = m.ids.firstNotNullOfOrNull { root.findVisibleById(it, m.within).firstOrNull() }
-            ?: m.descriptions.firstNotNullOfOrNull { root.findVisibleByDescription(it, m.within).firstOrNull() }
+        val inNavBar = { n: AccessibilityNodeInfo -> true }
+        val inBottom = { n: AccessibilityNodeInfo ->
+            val screen = Rect().also { root.getBoundsInScreen(it) }
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            m.bottomFraction != null && screen.height() > 0 && r.top >= screen.bottom - screen.height() * m.bottomFraction
+        }
+        fun find(within: List<String>, accept: (AccessibilityNodeInfo) -> Boolean) =
+            m.ids.firstNotNullOfOrNull { id -> root.findVisibleById(id, within).firstOrNull(accept) }
+                ?: m.descriptions.firstNotNullOfOrNull { d -> root.findVisibleByDescription(d, within).firstOrNull(accept) }
+        var n = (if (m.within.isNotEmpty()) find(m.within, inNavBar) else null) ?: find(emptyList(), inBottom)
         while (n != null && !n.isClickable) n = n.parent
         return n
     }

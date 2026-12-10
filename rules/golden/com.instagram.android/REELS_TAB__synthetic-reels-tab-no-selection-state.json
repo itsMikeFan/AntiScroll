@@ -1,0 +1,98 @@
+{
+ "format": 1,
+ "packageName": "com.instagram.android",
+ "versionCode": 0,
+ "root": {
+  "cls": "android.widget.FrameLayout",
+  "bounds": [
+   0,
+   0,
+   1080,
+   2400
+  ],
+  "children": [
+   {
+    "id": "com.instagram.android:id/clips_viewer_view_pager",
+    "cls": "androidx.viewpager.widget.ViewPager",
+    "bounds": [
+     0,
+     0,
+     1080,
+     2250
+    ]
+   },
+   {
+    "id": "com.instagram.android:id/unknown_nav_container",
+    "cls": "android.widget.LinearLayout",
+    "bounds": [
+     0,
+     2250,
+     1080,
+     2400
+    ],
+    "children": [
+     {
+      "cls": "android.widget.FrameLayout",
+      "desc": "Home",
+      "clickable": true,
+      "selected": false,
+      "bounds": [
+       0,
+       2250,
+       216,
+       2400
+      ]
+     },
+     {
+      "cls": "android.widget.FrameLayout",
+      "desc": "Reels",
+      "clickable": true,
+      "selected": false,
+      "bounds": [
+       216,
+       2250,
+       432,
+       2400
+      ]
+     },
+     {
+      "cls": "android.widget.FrameLayout",
+      "desc": "Messages",
+      "clickable": true,
+      "selected": false,
+      "bounds": [
+       432,
+       2250,
+       648,
+       2400
+      ]
+     },
+     {
+      "cls": "android.widget.FrameLayout",
+      "desc": "Search and explore",
+      "clickable": true,
+      "selected": false,
+      "bounds": [
+       648,
+       2250,
+       864,
+       2400
+      ]
+     },
+     {
+      "cls": "android.widget.FrameLayout",
+      "desc": "Profile",
+      "clickable": true,
+      "selected": false,
+      "bounds": [
+       864,
+       2250,
+       1080,
+       2400
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

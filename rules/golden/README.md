@@ -10,5 +10,5 @@ description that isn't a generic Instagram label (usernames, captions, message p
 
 Files whose name contains `synthetic` were written by hand to exercise cases no real dump covers yet.
 
-Reel viewers (`REEL_VIEWER_*`) depend on where the user came from, so they are tested as
-sequences in `ClassifierTest`, not as single dumps here.
+Screens that depend on where the user came from (a reel swiped to after a friend's DM reel) are
+kept in `rules/sequences/` and tested as sequences in `ClassifierTest`, not as single dumps here.

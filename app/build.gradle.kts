@@ -48,7 +48,7 @@ android {
 
     // One rules file for the app and the JVM tests.
     sourceSets["main"].assets.srcDir(rootProject.file("rules").path)
-    androidResources { ignoreAssetsPattern = "!golden:!README.md" }
+    androidResources { ignoreAssetsPattern = "!golden:!sequences:!README.md" }
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 

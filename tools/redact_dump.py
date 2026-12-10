@@ -15,6 +15,7 @@ KEEP = {
     "Reposted", "New Message", "Friends", "General", "Requests", "See more", "Tune", "reels tray container",
     "Professional dashboard entry point", "Suggested for you", "More actions for this post",
     "Open camera to send  a photo or video message", "New, create highlight", "Your profile. No story",
+    "Camera", "Gallery", "Voice message, press and hold to record", "Open emoji reaction sheet",
 }
 # Generic labels with a count or a name inside: keep the label, drop the variable part.
 PATTERNS = [

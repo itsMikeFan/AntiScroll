@@ -37,11 +37,16 @@ class ReelsBlocker(
         if ((breaker.sinceLastBounce() ?: Long.MAX_VALUE) < 400) return // give the last bounce time to land
         lastBounceDump = runCatching(capture).getOrNull()
         prefs.countBounce()
-        if (score < CONFIDENT_SCORE && breaker.onBounce()) {
+        // Going back from a swiped DM reel can't lock anyone out, so it never counts towards a pause.
+        if (screen != DM_NEXT && score < CONFIDENT_SCORE && breaker.onBounce()) {
             trip()
             return
         }
         main.post { overlays.showCover() }
+        if (screen == DM_NEXT) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) // back to the friend's reel or the chat
+            return
+        }
         val clicked = findClickable(root, homeTab)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!clicked) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
     }
@@ -56,6 +61,7 @@ class ReelsBlocker(
     private fun shouldBlock(screen: String) = prefs.protectionActive() && when (screen) {
         "REELS_TAB" -> prefs.blockReelsTab
         "REEL_VIEWER_OTHER" -> prefs.blockOtherReels
+        DM_NEXT -> prefs.blockDmSwipe
         else -> false
     }
 
@@ -79,6 +85,7 @@ class ReelsBlocker(
     companion object {
         /** A selected Reels tab alone scores 2+; pager and unselected-Home clues alone score 1. */
         const val CONFIDENT_SCORE = 2.0
+        const val DM_NEXT = "REEL_VIEWER_DM_NEXT"
         const val BREAKER_PAUSE_MS = 10 * 60_000L
     }
 }

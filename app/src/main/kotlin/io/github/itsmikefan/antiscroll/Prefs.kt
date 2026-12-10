@@ -11,9 +11,10 @@ class Prefs(context: Context) {
 
     var consented by bool("consented", false)
     var blockReelsTab by bool("block_reels_tab", true)
-    var blockOtherReels by bool("block_other_reels", true)
+    // Off until detection is verified on a real phone: in 0.1.2 it blocked profiles and Messages.
+    var blockOtherReels by bool("block_other_reels", false)
     var inspector by bool("inspector", false)
-    var pausedUntil by long("paused_until", 0)
+    var pausedUntil by long(PAUSED_UNTIL, 0)
     var bounces by long("stat_bounces", 0)
 
     /** Inspector mode turns blocking off so every screen, Reels included, can be dumped. */
@@ -31,5 +32,6 @@ class Prefs(context: Context) {
 
     companion object {
         const val INSPECTOR = "inspector"
+        const val PAUSED_UNTIL = "paused_until"
     }
 }

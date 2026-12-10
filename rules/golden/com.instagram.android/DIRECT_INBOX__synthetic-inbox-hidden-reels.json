@@ -2,7 +2,6 @@
  "format": 1,
  "packageName": "com.instagram.android",
  "versionCode": 0,
- 
  "root": {
   "cls": "android.widget.FrameLayout",
   "bounds": [
@@ -13,8 +12,13 @@
   ],
   "children": [
    {
-    "id": "com.instagram.android:id/profile_header",
-    "cls": "android.view.ViewGroup"
+    "id": "com.instagram.android:id/inbox_refreshable_thread_list_recyclerview",
+    "cls": "androidx.recyclerview.widget.RecyclerView"
+   },
+   {
+    "id": "com.instagram.android:id/clips_viewer_view_pager",
+    "cls": "androidx.viewpager.widget.ViewPager",
+    "visible": false
    },
    {
     "id": "com.instagram.android:id/tab_bar",
@@ -28,23 +32,23 @@
       "selected": false
      },
      {
-      "id": "com.instagram.android:id/search_tab",
-      "cls": "android.widget.FrameLayout",
-      "desc": "Search and explore",
-      "clickable": true,
-      "selected": false
-     },
-     {
-      "id": "com.instagram.android:id/creation_tab",
-      "cls": "android.widget.FrameLayout",
-      "desc": "Create",
-      "clickable": true,
-      "selected": false
-     },
-     {
       "id": "com.instagram.android:id/clips_tab",
       "cls": "android.widget.FrameLayout",
       "desc": "Reels",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/direct_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Messages",
+      "clickable": true,
+      "selected": true
+     },
+     {
+      "id": "com.instagram.android:id/search_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Search and explore",
       "clickable": true,
       "selected": false
      },
@@ -53,7 +57,7 @@
       "cls": "android.widget.FrameLayout",
       "desc": "Profile",
       "clickable": true,
-      "selected": true
+      "selected": false
      }
     ]
    }

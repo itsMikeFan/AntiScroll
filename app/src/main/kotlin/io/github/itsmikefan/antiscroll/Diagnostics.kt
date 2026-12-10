@@ -15,4 +15,7 @@ object Diagnostics {
     )
 
     val state = MutableStateFlow(State())
+
+    /** The screen that tripped the circuit breaker, kept until the user saves it from the notification. */
+    @Volatile var pendingDump: io.github.itsmikefan.antiscroll.core.ScreenDump? = null
 }

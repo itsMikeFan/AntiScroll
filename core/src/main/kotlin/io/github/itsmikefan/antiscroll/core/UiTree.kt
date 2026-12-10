@@ -10,6 +10,8 @@ data class UiNode(
     val selected: Boolean = false,
     val clickable: Boolean = false,
     val bounds: List<Int>? = null, // left, top, right, bottom in screen pixels
+    /** Whether Android reports the view as on screen. Off-screen views never count as evidence. */
+    val visible: Boolean = true,
     val children: List<UiNode> = emptyList(),
 ) {
     fun flatten(): Sequence<UiNode> = sequence {
@@ -18,12 +20,18 @@ data class UiNode(
     }
 }
 
-/** What the classifier can ask about the current screen. The app answers it from the live tree. */
+/**
+ * What the classifier can ask about the current screen. The app answers it from the live tree.
+ * Only on-screen nodes are returned. [within], when given, keeps only nodes inside a container
+ * with one of those IDs (for example the bottom navigation bar).
+ */
 interface UiQuery {
     val packageName: String
     val windowClass: String?
-    fun nodesWithId(fullId: String): List<UiNode>
-    fun nodesWithDescription(desc: String): List<UiNode>
+    fun nodesWithId(fullId: String, within: List<String> = emptyList()): List<UiNode>
+
+    /** Exact content-description match, searched only inside the [within] containers (never by text search). */
+    fun nodesWithDescription(desc: String, within: List<String>): List<UiNode>
 }
 
 /** [UiQuery] over a saved tree: used by tests and golden dumps. */
@@ -32,9 +40,26 @@ class TreeQuery(
     override val packageName: String,
     override val windowClass: String? = null,
 ) : UiQuery {
-    private val all = root.flatten().toList()
-    override fun nodesWithId(fullId: String) = all.filter { it.id == fullId }
-    override fun nodesWithDescription(desc: String) = all.filter { it.desc.equals(desc, ignoreCase = true) }
+    private class Entry(val node: UiNode, val ancestors: List<String>)
+
+    private val all = buildList {
+        fun walk(n: UiNode, ancestors: List<String>, parentVisible: Boolean) {
+            val visible = parentVisible && n.visible
+            if (visible) add(Entry(n, ancestors))
+            val next = if (n.id != null) ancestors + n.id else ancestors
+            n.children.forEach { walk(it, next, visible) }
+        }
+        walk(root, emptyList(), true)
+    }
+
+    private fun List<Entry>.inside(within: List<String>) =
+        if (within.isEmpty()) this else filter { e -> e.ancestors.any { it in within } }
+
+    override fun nodesWithId(fullId: String, within: List<String>) =
+        all.filter { it.node.id == fullId }.inside(within).map { it.node }
+
+    override fun nodesWithDescription(desc: String, within: List<String>) =
+        all.filter { it.node.desc.equals(desc, ignoreCase = true) }.inside(within).map { it.node }
 }
 
 /** A screen dump as the in-app Inspector saves it. */
@@ -76,6 +101,7 @@ data class ScreenDump(
             n.desc?.let { put("desc", it) }
             if (n.selected) put("selected", true)
             if (n.clickable) put("clickable", true)
+            if (!n.visible) put("visible", false)
             n.bounds?.let { b -> putJsonArray("bounds") { b.forEach { add(it) } } }
             if (n.children.isNotEmpty()) putJsonArray("children") { n.children.forEach { add(nodeToJson(it)) } }
         }
@@ -86,6 +112,7 @@ data class ScreenDump(
             desc = o.str("desc"),
             selected = o["selected"]?.jsonPrimitive?.booleanOrNull ?: false,
             clickable = o["clickable"]?.jsonPrimitive?.booleanOrNull ?: false,
+            visible = o["visible"]?.jsonPrimitive?.booleanOrNull ?: true,
             bounds = o["bounds"]?.jsonArray?.map { it.jsonPrimitive.int },
             children = o["children"]?.jsonArray?.map { nodeFromJson(it.jsonObject) } ?: emptyList(),
         )

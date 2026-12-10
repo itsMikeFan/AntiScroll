@@ -1,0 +1,68 @@
+{
+ "format": 1,
+ "packageName": "com.instagram.android",
+ "versionCode": 0,
+ "root": {
+  "cls": "android.widget.FrameLayout",
+  "bounds": [
+   0,
+   0,
+   1080,
+   2400
+  ],
+  "children": [
+   {
+    "id": "com.instagram.android:id/profile_header",
+    "cls": "android.view.ViewGroup"
+   },
+   {
+    "id": "com.instagram.android:id/tab_bar",
+    "cls": "android.widget.LinearLayout",
+    "children": [
+     {
+      "id": "com.instagram.android:id/feed_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Home",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/search_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Search and explore",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/direct_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Messages",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/creation_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Create",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/clips_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Reels",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/profile_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Profile",
+      "clickable": true,
+      "selected": true
+     }
+    ]
+   }
+  ]
+ }
+}

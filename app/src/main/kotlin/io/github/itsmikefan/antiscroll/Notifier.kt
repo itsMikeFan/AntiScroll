@@ -1,0 +1,87 @@
+package io.github.itsmikefan.antiscroll
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import java.text.DateFormat
+import java.util.Date
+
+/** The ongoing status notification (Pause / Resume) and the "paused itself" alert (Save dump). */
+object Notifier {
+    private const val STATUS_CHANNEL = "status"
+    private const val ALERT_CHANNEL = "alerts"
+    private const val STATUS_ID = 1
+    private const val TRIP_ID = 2
+    const val ACTION_PAUSE = "io.github.itsmikefan.antiscroll.PAUSE"
+    const val ACTION_RESUME = "io.github.itsmikefan.antiscroll.RESUME"
+    const val ACTION_SAVE_DUMP = "io.github.itsmikefan.antiscroll.SAVE_DUMP"
+    const val QUICK_PAUSE_MS = 15 * 60_000L
+
+    private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java).apply {
+        createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "Protection status", NotificationManager.IMPORTANCE_LOW))
+        createNotificationChannel(NotificationChannel(ALERT_CHANNEL, "Detection problems", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    fun showStatus(context: Context, prefs: Prefs) {
+        val until = prefs.pausedUntil
+        val paused = until > System.currentTimeMillis()
+        val text = when {
+            !prefs.consented -> return
+            paused -> "Paused until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(until))}"
+            else -> "Blocking Reels in Instagram"
+        }
+        val action = if (paused) action(context, ACTION_RESUME, "Resume") else action(context, ACTION_PAUSE, "Pause 15 min")
+        manager(context).notify(
+            STATUS_ID,
+            builder(context, STATUS_CHANNEL).setContentTitle("AntiScroll").setContentText(text)
+                .setOngoing(true).setOnlyAlertOnce(true).addAction(action).build(),
+        )
+    }
+
+    fun showTripped(context: Context, saved: String? = null) {
+        val b = builder(context, ALERT_CHANNEL)
+            .setContentTitle("AntiScroll paused itself: detection looks wrong")
+            .setContentText(saved?.let { "Saved $it in Diagnostics. Share it so the rules can be fixed." }
+                ?: "Blocking is off for 10 minutes. Save the screen that caused it?")
+            .setAutoCancel(true)
+        if (saved == null) b.addAction(action(context, ACTION_SAVE_DUMP, "Save dump"))
+        manager(context).notify(TRIP_ID, b.build())
+    }
+
+    fun cancelAll(context: Context) = manager(context).cancelAll()
+
+    private fun builder(context: Context, channel: String) = Notification.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_stat)
+        .setContentIntent(
+            PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+        )
+
+    private fun action(context: Context, action: String, title: String): Notification.Action {
+        val pi = PendingIntent.getBroadcast(
+            context, action.hashCode(),
+            Intent(context, NotificationReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Action.Builder(null, title, pi).build()
+    }
+}
+
+class NotificationReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = Prefs(context)
+        when (intent.action) {
+            // The service listens for this preference and refreshes the status notification.
+            Notifier.ACTION_PAUSE -> prefs.pausedUntil = System.currentTimeMillis() + Notifier.QUICK_PAUSE_MS
+            Notifier.ACTION_RESUME -> prefs.pausedUntil = 0
+            Notifier.ACTION_SAVE_DUMP -> {
+                val dump = Diagnostics.pendingDump ?: return
+                Diagnostics.pendingDump = null
+                Notifier.showTripped(context, saved = saveDump(context, dump).name)
+            }
+        }
+    }
+}

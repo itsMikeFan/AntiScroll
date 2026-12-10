@@ -40,6 +40,17 @@ class AntiScrollService : AccessibilityService() {
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.INSPECTOR) main.post(::syncInspector)
+        if (key == Prefs.PAUSED_UNTIL) main.post(::refreshStatus)
+    }
+
+    private val statusRefresh = Runnable { refreshStatus() }
+
+    /** The ongoing notification with its Pause / Resume action; refreshed again when a pause ends. */
+    private fun refreshStatus() {
+        main.removeCallbacks(statusRefresh)
+        Notifier.showStatus(this, prefs)
+        val left = prefs.pausedUntil - System.currentTimeMillis()
+        if (left > 0) main.postDelayed(statusRefresh, left + 500)
     }
 
     override fun onServiceConnected() {
@@ -49,9 +60,13 @@ class AntiScrollService : AccessibilityService() {
         rules = Rules.parse(assets.open("rules.json").bufferedReader().use { it.readText() })
         classifier = Classifier(rules)
         overlays = Overlays(this)
-        reels = ReelsBlocker(this, overlays, prefs, main)
+        reels = ReelsBlocker(this, overlays, prefs, main) { dump ->
+            Diagnostics.pendingDump = dump
+            Notifier.showTripped(this)
+        }
         prefs.sp.registerOnSharedPreferenceChangeListener(prefsListener)
         syncInspector()
+        refreshStatus()
         Diagnostics.state.value = Diagnostics.state.value.copy(running = true, rulesVersion = rules.rulesVersion)
     }
 
@@ -71,7 +86,9 @@ class AntiScrollService : AccessibilityService() {
         Diagnostics.state.value = Diagnostics.state.value.copy(
             screen = c.screen, score = c.score, instagramVersion = version, recent = classifier.recent,
         )
-        rules.apps[INSTAGRAM]?.let { reels.onScreen(c.screen, root, it.homeTab) }
+        rules.apps[INSTAGRAM]?.let { app ->
+            reels.onScreen(c.screen, root, app.homeTab) { ScreenDump(INSTAGRAM, version, windowClass, c.screen, root.dumpTree()) }
+        }
     }
 
     /** Instagram's window, not our own overlays. */
@@ -101,11 +118,7 @@ class AntiScrollService : AccessibilityService() {
         val msg = if (root == null) {
             "Open Instagram first"
         } else {
-            val dump = ScreenDump(INSTAGRAM, instagramVersion(), windowClass, lastScreen, root.dumpTree())
-            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-            val file = File(filesDir, "dumps/${stamp}_$lastScreen.json").apply { parentFile?.mkdirs() }
-            file.writeText(dump.toJson())
-            Diagnostics.state.value = Diagnostics.state.value.copy(lastDump = file.name)
+            val file = saveDump(this, ScreenDump(INSTAGRAM, instagramVersion(), windowClass, lastScreen, root.dumpTree()))
             "Saved ${file.name}"
         }
         main.post { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
@@ -117,6 +130,8 @@ class AntiScrollService : AccessibilityService() {
         if (::prefs.isInitialized) {
             prefs.sp.unregisterOnSharedPreferenceChangeListener(prefsListener)
             overlays.hideAll()
+            main.removeCallbacks(statusRefresh)
+            Notifier.cancelAll(this)
             thread.quitSafely()
         }
         Diagnostics.state.value = Diagnostics.state.value.copy(running = false)
@@ -127,18 +142,60 @@ class AntiScrollService : AccessibilityService() {
 /** Answers classifier questions from the live tree, memoised for one classification. */
 class AndroidUiQuery(private val root: AccessibilityNodeInfo, override val windowClass: String?) : UiQuery {
     override val packageName = root.packageName?.toString().orEmpty()
-    private val byId = HashMap<String, List<UiNode>>()
-    private val byDesc = HashMap<String, List<UiNode>>()
+    private val byId = HashMap<Pair<String, List<String>>, List<UiNode>>()
+    private val byDesc = HashMap<Pair<String, List<String>>, List<UiNode>>()
 
-    override fun nodesWithId(fullId: String) = byId.getOrPut(fullId) {
-        root.findAccessibilityNodeInfosByViewId(fullId).map { it.toUiNode() }
+    override fun nodesWithId(fullId: String, within: List<String>) = byId.getOrPut(fullId to within) {
+        root.findVisibleById(fullId, within).map { it.toUiNode() }
     }
 
-    override fun nodesWithDescription(desc: String) = byDesc.getOrPut(desc) {
-        root.findAccessibilityNodeInfosByText(desc) // matches text too; keep exact descriptions only
-            .filter { it.contentDescription?.toString().equals(desc, ignoreCase = true) }
-            .map { it.toUiNode() }
+    override fun nodesWithDescription(desc: String, within: List<String>) = byDesc.getOrPut(desc to within) {
+        root.findVisibleByDescription(desc, within).map { it.toUiNode() }
     }
+}
+
+/** On-screen nodes with this ID, inside one of the [within] containers when given. */
+fun AccessibilityNodeInfo.findVisibleById(id: String, within: List<String> = emptyList()): List<AccessibilityNodeInfo> =
+    findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser && it.isInside(within) }
+
+/**
+ * On-screen nodes whose content description is exactly [desc], searched only inside the [within]
+ * containers. No text search: it matched captions and chat messages.
+ */
+fun AccessibilityNodeInfo.findVisibleByDescription(desc: String, within: List<String>): List<AccessibilityNodeInfo> =
+    within.flatMap { findVisibleById(it) }.flatMap { it.descendants() }
+        .filter { it.isVisibleToUser && it.contentDescription?.toString().equals(desc, ignoreCase = true) }
+
+private fun AccessibilityNodeInfo.isInside(within: List<String>): Boolean {
+    if (within.isEmpty()) return true
+    var p = parent
+    var depth = 0
+    while (p != null && depth++ < 40) {
+        if (p.viewIdResourceName in within) return true
+        p = p.parent
+    }
+    return false
+}
+
+/** Breadth-first, bounded: containers such as the nav bar are small. */
+private fun AccessibilityNodeInfo.descendants(maxNodes: Int = 200): List<AccessibilityNodeInfo> {
+    val out = ArrayList<AccessibilityNodeInfo>()
+    val queue = ArrayDeque(listOf(this))
+    while (queue.isNotEmpty() && out.size < maxNodes) {
+        val n = queue.removeFirst()
+        out += n
+        for (i in 0 until n.childCount) n.getChild(i)?.let { queue.addLast(it) }
+    }
+    return out
+}
+
+/** Writes a dump to app storage, where Diagnostics lists and shares it. */
+fun saveDump(context: android.content.Context, dump: ScreenDump): File {
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+    val file = File(context.filesDir, "dumps/${stamp}_${dump.classifiedAs}.json").apply { parentFile?.mkdirs() }
+    file.writeText(dump.toJson())
+    Diagnostics.state.value = Diagnostics.state.value.copy(lastDump = file.name)
+    return file
 }
 
 // shortcut: nodes are not recycled on API < 33 (GC reclaims them), recycle if profiling shows pressure.
@@ -150,6 +207,7 @@ fun AccessibilityNodeInfo.toUiNode(children: List<UiNode> = emptyList()): UiNode
         desc = contentDescription?.toString(),
         selected = isSelected,
         clickable = isClickable,
+        visible = isVisibleToUser,
         bounds = listOf(r.left, r.top, r.right, r.bottom),
         children = children,
     )

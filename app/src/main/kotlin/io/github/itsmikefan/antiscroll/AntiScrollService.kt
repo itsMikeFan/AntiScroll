@@ -88,7 +88,7 @@ class AntiScrollService : AccessibilityService() {
             screen = c.screen, score = c.score, instagramVersion = version, recent = classifier.recent,
         )
         rules.apps[INSTAGRAM]?.let { app ->
-            reels.onScreen(c.screen, root, app.homeTab) { ScreenDump(INSTAGRAM, version, windowClass, c.screen, root.dumpTree()) }
+            reels.onScreen(c.screen, c.score, root, app.homeTab) { ScreenDump(INSTAGRAM, version, windowClass, c.screen, root.dumpTree()) }
         }
     }
 

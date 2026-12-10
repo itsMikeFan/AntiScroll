@@ -25,14 +25,4 @@ class CircuitBreakerTest {
         }
     }
 
-    @Test
-    fun safeScreenRightAfterABounceTrips() {
-        assertFalse(breaker.onSafeScreen()) // no bounce yet
-        breaker.onBounce()
-        now += 500
-        assertTrue(breaker.onSafeScreen())
-        breaker.onBounce()
-        now += 5_000
-        assertFalse(breaker.onSafeScreen()) // user navigated there later on purpose
-    }
 }

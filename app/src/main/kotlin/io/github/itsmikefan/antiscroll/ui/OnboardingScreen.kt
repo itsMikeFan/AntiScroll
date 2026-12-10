@@ -37,7 +37,7 @@ fun OnboardingScreen(prefs: Prefs, onDone: () -> Unit) {
     val steps = remember { Step.entries.filter { it != Step.Restricted || SystemSettings.needsRestrictedSettings } }
     var index by rememberSaveable { mutableStateOf(if (prefs.consented) 2.coerceAtMost(steps.size - 1) else 0) }
     val step = steps[index]
-    val next = { if (index < steps.size - 1) index++ else onDone() }
+    val next: () -> Unit = { if (index < steps.size - 1) index++ else onDone() }
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),

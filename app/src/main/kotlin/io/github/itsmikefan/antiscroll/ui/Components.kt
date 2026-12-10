@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -63,8 +64,8 @@ fun SwitchRow(title: String, supporting: String?, checked: Boolean, onChange: (B
 @Composable
 fun WideButton(text: String, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
     val m = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-    if (primary) Button(onClick = onClick, enabled = enabled, modifier = m) { Text(text) }
-    else OutlinedButton(onClick = onClick, enabled = enabled, modifier = m) { Text(text) }
+    if (primary) Button(onClick = onClick, enabled = enabled, modifier = m) { Text(text, textAlign = TextAlign.Center) }
+    else OutlinedButton(onClick = onClick, enabled = enabled, modifier = m) { Text(text, textAlign = TextAlign.Center) }
 }
 
 @Composable

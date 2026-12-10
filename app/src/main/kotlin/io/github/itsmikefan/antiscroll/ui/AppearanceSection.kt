@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,10 +68,12 @@ fun AppearanceSection() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.chunked(2).forEach { row ->
+        // Two tiles split words like "Wallpaper" at large font sizes, so go to one column there.
+        val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+        choices.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c -> ThemeTile(c, c.id == selected, Modifier.weight(1f)) { ThemeStore.set(context, c.id) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }

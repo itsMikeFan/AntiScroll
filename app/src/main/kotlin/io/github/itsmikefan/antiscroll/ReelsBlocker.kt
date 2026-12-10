@@ -64,11 +64,12 @@ class ReelsBlocker(
 
     /** The Home tab: inside the nav bar container, or else in the bottom strip of the screen. Climbs to its clickable parent. */
     private fun findClickable(root: AccessibilityNodeInfo, m: NodeMatcher): AccessibilityNodeInfo? {
-        val inNavBar = { n: AccessibilityNodeInfo -> true }
+        val inNavBar = { _: AccessibilityNodeInfo -> true }
+        val fraction = m.bottomFraction
         val inBottom = { n: AccessibilityNodeInfo ->
             val screen = Rect().also { root.getBoundsInScreen(it) }
             val r = Rect().also { n.getBoundsInScreen(it) }
-            m.bottomFraction != null && screen.height() > 0 && r.top >= screen.bottom - screen.height() * m.bottomFraction
+            fraction != null && screen.height() > 0 && r.top >= screen.bottom - screen.height() * fraction
         }
         fun find(within: List<String>, accept: (AccessibilityNodeInfo) -> Boolean) =
             m.ids.firstNotNullOfOrNull { id -> root.findVisibleById(id, within).firstOrNull(accept) }

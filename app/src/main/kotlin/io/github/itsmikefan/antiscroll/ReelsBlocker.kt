@@ -14,7 +14,9 @@ import io.github.itsmikefan.antiscroll.core.UNKNOWN
  * Feature 1: the Reels tab (and, when switched on, reels from Explore, Search, profiles or links)
  * sends the user back to the Home feed behind an opaque cover. Runs on the worker thread.
  *
- * Circuit breaker: if blocking looks wrong, it pauses itself rather than lock the user out.
+ * Circuit breaker: repeated bounces off a weak match (fallback clues only, no selected Reels tab)
+ * pause blocking rather than risk locking the user out. A confident Reels tab match never pauses:
+ * the user tapping Reels again and again is exactly what this app is for.
  */
 class ReelsBlocker(
     private val service: AccessibilityService,
@@ -26,12 +28,7 @@ class ReelsBlocker(
     private val breaker = CircuitBreaker(SystemClock::uptimeMillis)
     private var lastBounceDump: ScreenDump? = null
 
-    fun onScreen(screen: String, root: AccessibilityNodeInfo, homeTab: NodeMatcher, capture: () -> ScreenDump) {
-        // A safe screen right after a bounce means we bounced off something that wasn't Reels.
-        if (screen in SAFE_SCREENS && breaker.onSafeScreen()) {
-            trip()
-            return
-        }
+    fun onScreen(screen: String, score: Double, root: AccessibilityNodeInfo, homeTab: NodeMatcher, capture: () -> ScreenDump) {
         if (!shouldBlock(screen)) {
             // UNKNOWN keeps the cover until its timeout; any recognised screen removes it.
             if (screen != UNKNOWN) main.post { overlays.hideCover() }
@@ -40,7 +37,7 @@ class ReelsBlocker(
         if ((breaker.sinceLastBounce() ?: Long.MAX_VALUE) < 400) return // give the last bounce time to land
         lastBounceDump = runCatching(capture).getOrNull()
         prefs.countBounce()
-        if (breaker.onBounce()) {
+        if (score < CONFIDENT_SCORE && breaker.onBounce()) {
             trip()
             return
         }
@@ -80,7 +77,8 @@ class ReelsBlocker(
     }
 
     companion object {
-        val SAFE_SCREENS = setOf("PROFILE", "DIRECT_INBOX", "DIRECT_THREAD")
+        /** A selected Reels tab alone scores 2+; pager and unselected-Home clues alone score 1. */
+        const val CONFIDENT_SCORE = 2.0
         const val BREAKER_PAUSE_MS = 10 * 60_000L
     }
 }

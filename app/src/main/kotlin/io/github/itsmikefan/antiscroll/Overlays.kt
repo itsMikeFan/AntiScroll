@@ -1,0 +1,91 @@
+package io.github.itsmikefan.antiscroll
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
+import android.widget.Button
+import android.widget.TextView
+
+/** Owns every overlay window, so features never stack windows. Main thread only. */
+class Overlays(private val service: AccessibilityService) {
+    private val wm = service.getSystemService(WindowManager::class.java)
+    private val audio = service.getSystemService(AudioManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
+    private val autoHide = Runnable { hideCover() }
+    private var cover: View? = null
+    private var inspectorButton: View? = null
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+        .setOnAudioFocusChangeListener { }
+        .build()
+
+    /**
+     * Opaque full-screen card shown while bouncing out of Reels, so no video frames are visible.
+     * Always hides itself within [maxMs]: if detection goes wrong the user is never locked out.
+     */
+    fun showCover(maxMs: Long = 1500) {
+        if (cover == null) {
+            cover = TextView(service).apply {
+                text = "Reels are blocked\n\nAntiScroll"
+                gravity = Gravity.CENTER
+                textSize = 20f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.rgb(16, 20, 24))
+                isClickable = true // swallow touches while it is up
+            }
+            wm.addView(cover, params(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, touchable = true))
+            audio.requestAudioFocus(focus) // mutes a reel that started playing, on most devices
+        }
+        main.removeCallbacks(autoHide)
+        main.postDelayed(autoHide, maxMs)
+    }
+
+    fun hideCover() {
+        main.removeCallbacks(autoHide)
+        cover?.let { wm.removeView(it); audio.abandonAudioFocusRequest(focus) }
+        cover = null
+    }
+
+    fun showInspectorButton(onTap: () -> Unit) {
+        if (inspectorButton != null) return
+        inspectorButton = Button(service).apply {
+            text = "Dump screen"
+            setOnClickListener { onTap() }
+        }
+        val p = params(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, touchable = true).apply {
+            gravity = Gravity.TOP or Gravity.END
+            y = 200
+        }
+        wm.addView(inspectorButton, p)
+    }
+
+    fun hideInspectorButton() {
+        inspectorButton?.let { wm.removeView(it) }
+        inspectorButton = null
+    }
+
+    fun hideAll() {
+        hideCover()
+        hideInspectorButton()
+    }
+
+    private fun params(w: Int, h: Int, touchable: Boolean) = LayoutParams(
+        w, h,
+        LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_NOT_FOCUSABLE or
+            (if (touchable) 0 else LayoutParams.FLAG_NOT_TOUCHABLE),
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    }
+}

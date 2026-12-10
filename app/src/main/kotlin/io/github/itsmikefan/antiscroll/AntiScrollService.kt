@@ -142,6 +142,7 @@ class AntiScrollService : AccessibilityService() {
 /** Answers classifier questions from the live tree, memoised for one classification. */
 class AndroidUiQuery(private val root: AccessibilityNodeInfo, override val windowClass: String?) : UiQuery {
     override val packageName = root.packageName?.toString().orEmpty()
+    override val screenHeight = Rect().also { root.getBoundsInScreen(it) }.height().takeIf { it > 0 }
     private val byId = HashMap<Pair<String, List<String>>, List<UiNode>>()
     private val byDesc = HashMap<Pair<String, List<String>>, List<UiNode>>()
 
@@ -159,12 +160,15 @@ fun AccessibilityNodeInfo.findVisibleById(id: String, within: List<String> = emp
     findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser && it.isInside(within) }
 
 /**
- * On-screen nodes whose content description is exactly [desc], searched only inside the [within]
- * containers. No text search: it matched captions and chat messages.
+ * On-screen nodes whose content description is exactly [desc], inside the [within] containers.
+ * With no containers it searches the whole screen; rules then require a screen region (bottomFraction),
+ * so captions and chat text that merely contain the word never count.
  */
-fun AccessibilityNodeInfo.findVisibleByDescription(desc: String, within: List<String>): List<AccessibilityNodeInfo> =
-    within.flatMap { findVisibleById(it) }.flatMap { it.descendants() }
-        .filter { it.isVisibleToUser && it.contentDescription?.toString().equals(desc, ignoreCase = true) }
+fun AccessibilityNodeInfo.findVisibleByDescription(desc: String, within: List<String>): List<AccessibilityNodeInfo> {
+    val candidates = if (within.isEmpty()) findAccessibilityNodeInfosByText(desc)
+    else within.flatMap { findVisibleById(it) }.flatMap { it.descendants() }
+    return candidates.filter { it.isVisibleToUser && it.contentDescription?.toString().equals(desc, ignoreCase = true) }
+}
 
 private fun AccessibilityNodeInfo.isInside(within: List<String>): Boolean {
     if (within.isEmpty()) return true

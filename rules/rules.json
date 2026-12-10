@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "rulesVersion": 2,
+  "rulesVersion": 3,
   "apps": {
     "com.instagram.android": {
-      "_note": "Starting guesses, NOT verified on a device. Only on-screen views count. Tab clues only count inside the bottom nav bar (tab_bar). Replace IDs with ones from Inspector dumps and add each dump to rules/golden.",
+      "_note": "Starting guesses, NOT verified on a device. Only on-screen views count. Tab clues count inside the nav bar (tab_bar, a guess) or, as a fallback that needs no ID, in the bottom 15% of the screen where the nav bar sits. Replace IDs with ones from Inspector dumps and add each dump to rules/golden.",
       "homeTab": {
         "ids": [
           "feed_tab"
@@ -13,7 +13,8 @@
         ],
         "within": [
           "tab_bar"
-        ]
+        ],
+        "bottomFraction": 0.15
       },
       "screens": [
         {
@@ -45,10 +46,38 @@
             {
               "type": "viewId",
               "ids": [
+                "clips_tab"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "description",
+              "values": [
+                "Reels"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "viewId",
+              "ids": [
                 "clips_viewer_view_pager",
                 "clips_viewer_container"
               ],
-              "weight": 0.3
+              "minHeightFraction": 0.6,
+              "weight": 0.5
+            },
+            {
+              "type": "description",
+              "values": [
+                "Home"
+              ],
+              "selected": false,
+              "bottomFraction": 0.15,
+              "weight": 0.5
             }
           ]
         },
@@ -77,6 +106,24 @@
                 "tab_bar"
               ],
               "weight": 1.0
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "feed_tab"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "description",
+              "values": [
+                "Home"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
             }
           ]
         },
@@ -105,6 +152,24 @@
                 "tab_bar"
               ],
               "weight": 1.0
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "profile_tab"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "description",
+              "values": [
+                "Profile"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
             }
           ]
         },
@@ -142,6 +207,25 @@
                 "tab_bar"
               ],
               "weight": 1.0
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "direct_tab"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "description",
+              "values": [
+                "Messages",
+                "Direct"
+              ],
+              "selected": true,
+              "weight": 1.0,
+              "bottomFraction": 0.15
             }
           ]
         },
@@ -202,6 +286,15 @@
                 "tab_bar"
               ],
               "weight": -2.0
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "clips_tab"
+              ],
+              "selected": true,
+              "weight": -2.0,
+              "bottomFraction": 0.15
             }
           ]
         },
@@ -239,6 +332,25 @@
                 "tab_bar"
               ],
               "weight": -2.0
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "clips_tab"
+              ],
+              "selected": true,
+              "weight": -2.0,
+              "bottomFraction": 0.15
+            },
+            {
+              "type": "viewId",
+              "ids": [
+                "profile_tab",
+                "direct_tab"
+              ],
+              "selected": true,
+              "weight": -2.0,
+              "bottomFraction": 0.15
             }
           ]
         }

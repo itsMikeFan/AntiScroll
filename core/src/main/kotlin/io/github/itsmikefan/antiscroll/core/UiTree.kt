@@ -28,9 +28,12 @@ data class UiNode(
 interface UiQuery {
     val packageName: String
     val windowClass: String?
+
+    /** Height of the app's window in pixels, for position clues; null if unknown. */
+    val screenHeight: Int?
     fun nodesWithId(fullId: String, within: List<String> = emptyList()): List<UiNode>
 
-    /** Exact content-description match, searched only inside the [within] containers (never by text search). */
+    /** Exact content-description match, inside the [within] containers when given. */
     fun nodesWithDescription(desc: String, within: List<String>): List<UiNode>
 }
 
@@ -41,6 +44,8 @@ class TreeQuery(
     override val windowClass: String? = null,
 ) : UiQuery {
     private class Entry(val node: UiNode, val ancestors: List<String>)
+
+    override val screenHeight = root.bounds?.let { it[3] - it[1] }
 
     private val all = buildList {
         fun walk(n: UiNode, ancestors: List<String>, parentVisible: Boolean) {

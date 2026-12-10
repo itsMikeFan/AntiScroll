@@ -14,7 +14,7 @@ import io.github.itsmikefan.antiscroll.AntiScrollService
 import io.github.itsmikefan.antiscroll.INSTAGRAM
 
 /** System settings the app depends on, and the screens that change them. */
-object System {
+object SystemSettings {
     fun serviceEnabled(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
         val me = ComponentName(context, AntiScrollService::class.java)

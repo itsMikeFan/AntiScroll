@@ -95,11 +95,8 @@ class ClassifierTest {
     }
 
     @Test
-    fun releaseVersionComparison() {
-        assertTrue(Versions.isNewer("v0.1.12", "0.1.9"))
-        assertTrue(Versions.isNewer("v1.0", "0.9.9-dev"))
-        assertFalse(Versions.isNewer("v0.1.9", "0.1.9"))
-        assertFalse(Versions.isNewer("v0.1.8", "0.1.9"))
-        assertFalse(Versions.isNewer("nightly", "0.1.9"))
+    fun versionCodeComesFromTheTagsLastNumber() {
+        assertEquals(12, Versions.versionCodeFromTag("v0.1.12"))
+        assertEquals(null, Versions.versionCodeFromTag("nightly"))
     }
 }

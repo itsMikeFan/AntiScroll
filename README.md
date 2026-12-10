@@ -21,15 +21,15 @@ never locks you out of your DMs.
 
 ## Install
 
-1. Download `antiscroll.apk` from the [latest release](../../releases/latest) and open it.
+1. Download the `AntiScroll-….apk` from the [latest release](../../releases/latest) and open it.
    Allow your browser or file manager to install apps when asked.
 2. Open AntiScroll and agree to the disclosure.
 3. Android 13+: tap **Open App info**, then ⋮ → **Allow restricted settings**.
 4. Tap **Turn on in Accessibility** and switch AntiScroll on.
 5. Open Instagram and tap Reels. You should land back on your feed.
 
-The app checks GitHub for new releases once a day when opened (or tap **Check now**), verifies
-the download's SHA-256 and hands it to Android's installer.
+The app checks GitHub for a new release each time it opens (or tap **Check now**), verifies the
+download's SHA-256 and hands it to Android's installer.
 
 ## Fixing detection when Instagram changes
 
@@ -52,23 +52,5 @@ Needs JDK 17 and the Android SDK.
 
 ## Releases
 
-Every push to `main` runs `.github/workflows/release.yml`, which builds a signed APK, publishes
-it as release `v0.1.<run number>` with a `.sha256` file, and installed apps pick it up.
-
-It needs four repository secrets (Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-| --- | --- |
-| `KEYSTORE_BASE64` | `base64 -w0 release.jks` |
-| `KEYSTORE_PASSWORD` | the keystore password |
-| `KEY_ALIAS` | the key alias |
-| `KEY_PASSWORD` | the key password |
-
-Create the keystore once:
-
-```
-keytool -genkeypair -v -keystore release.jks -alias antiscroll -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Back it up somewhere safe. Android only installs updates signed with the same key, so losing it
-means every user has to uninstall and reinstall.
+Every merge to `main` publishes a signed APK as a GitHub Release, and installed apps update from
+it. Setup (signing key and secrets) is in [docs/RELEASING.md](docs/RELEASING.md).

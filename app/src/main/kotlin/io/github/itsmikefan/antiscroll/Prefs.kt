@@ -15,7 +15,6 @@ class Prefs(context: Context) {
     var inspector by bool("inspector", false)
     var pausedUntil by long("paused_until", 0)
     var bounces by long("stat_bounces", 0)
-    var lastUpdateCheck by long("last_update_check", 0)
 
     /** Inspector mode turns blocking off so every screen, Reels included, can be dumped. */
     fun protectionActive(now: Long = System.currentTimeMillis()) = consented && !inspector && now >= pausedUntil

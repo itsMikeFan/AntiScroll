@@ -19,6 +19,7 @@ object Notifier {
     const val ACTION_PAUSE = "io.github.itsmikefan.antiscroll.PAUSE"
     const val ACTION_RESUME = "io.github.itsmikefan.antiscroll.RESUME"
     const val ACTION_SAVE_DUMP = "io.github.itsmikefan.antiscroll.SAVE_DUMP"
+    const val ACTION_DUMP = "io.github.itsmikefan.antiscroll.DUMP"
     const val QUICK_PAUSE_MS = 15 * 60_000L
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java).apply {
@@ -31,13 +32,19 @@ object Notifier {
         val paused = until > System.currentTimeMillis()
         val text = when {
             !prefs.consented -> return
+            prefs.inspector -> "Inspector mode: blocking is off. Open an Instagram screen, then tap Dump screen."
             paused -> "Paused until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(until))}"
             else -> "Blocking Reels in Instagram"
         }
-        val action = if (paused) action(context, ACTION_RESUME, "Resume") else action(context, ACTION_PAUSE, "Pause 15 min")
+        val action = when {
+            prefs.inspector -> action(context, ACTION_DUMP, "Dump screen")
+            paused -> action(context, ACTION_RESUME, "Resume")
+            else -> action(context, ACTION_PAUSE, "Pause 15 min")
+        }
         manager(context).notify(
             STATUS_ID,
             builder(context, STATUS_CHANNEL).setContentTitle("AntiScroll").setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
                 .setOngoing(true).setOnlyAlertOnce(true).addAction(action).build(),
         )
     }
@@ -77,6 +84,8 @@ class NotificationReceiver : BroadcastReceiver() {
             // The service listens for this preference and refreshes the status notification.
             Notifier.ACTION_PAUSE -> prefs.pausedUntil = System.currentTimeMillis() + Notifier.QUICK_PAUSE_MS
             Notifier.ACTION_RESUME -> prefs.pausedUntil = 0
+            // Dumps Instagram's window even with the shade open: the service reads it from the window list.
+            Notifier.ACTION_DUMP -> AntiScrollService.instance?.get()?.requestDump(fromNotification = true)
             Notifier.ACTION_SAVE_DUMP -> {
                 val dump = Diagnostics.pendingDump ?: return
                 Diagnostics.pendingDump = null

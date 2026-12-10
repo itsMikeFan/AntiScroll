@@ -43,8 +43,8 @@ class Classifier(private val rules: Rules, private val clock: () -> Long = Syste
     }
 
     private fun matches(s: Signal, q: UiQuery, now: Long): Boolean = when (s) {
-        is Signal.ViewId -> s.ids.any { id -> q.nodesWithId(id).any { s.selected == null || it.selected == s.selected } }
-        is Signal.Description -> s.values.any { d -> q.nodesWithDescription(d).any { s.selected == null || it.selected == s.selected } }
+        is Signal.ViewId -> s.ids.any { id -> q.nodesWithId(id, s.within).any { s.selected == null || it.selected == s.selected } }
+        is Signal.Description -> s.values.any { d -> q.nodesWithDescription(d, s.within).any { s.selected == null || it.selected == s.selected } }
         is Signal.WindowClass -> q.windowClass?.let { c -> s.contains.any { it in c } } ?: false
         is Signal.PreviousScreen -> previousScreen(s, now) in s.screens
     }

@@ -4,7 +4,8 @@ An Android companion app for Instagram that removes the infinite-scroll parts (R
 keeping the reels your friends send you in DMs.
 
 - Opening the **Reels tab** sends you back to your Home feed.
-- Reels opened from **Explore, Search, profiles** or links from other apps are blocked the same way.
+- Reels opened from **Explore, Search, profiles** or links from other apps can be blocked the same
+  way (off by default until detection is verified on a real phone).
 - Reels shared in **DMs** still play.
 - Stories are untouched.
 
@@ -17,7 +18,10 @@ AntiScroll is free, not affiliated with Meta or Instagram, and keeps everything 
 An Android `AccessibilityService` watches only Instagram's screen, works out which screen is
 showing from the rules in [`rules/rules.json`](rules/rules.json), and taps the Home tab when you
 land on Reels. If it can't recognise a screen, it does nothing (it fails open), so a broken rule
-never locks you out of your DMs.
+never locks you out of your DMs. Only views actually on screen count, and tab clues only count inside
+the bottom navigation bar. If blocking looks wrong (3 bounces in 20 seconds, or a bounce followed at once
+by your profile or Messages), it pauses itself for 10 minutes and offers to save the screen that caused it.
+A notification has a one-tap **Pause 15 min**.
 
 ## Install
 

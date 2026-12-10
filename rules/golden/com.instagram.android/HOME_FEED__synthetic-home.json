@@ -2,7 +2,6 @@
  "format": 1,
  "packageName": "com.instagram.android",
  "versionCode": 0,
- 
  "root": {
   "cls": "android.widget.FrameLayout",
   "bounds": [
@@ -31,6 +30,13 @@
       "id": "com.instagram.android:id/search_tab",
       "cls": "android.widget.FrameLayout",
       "desc": "Search and explore",
+      "clickable": true,
+      "selected": false
+     },
+     {
+      "id": "com.instagram.android:id/direct_tab",
+      "cls": "android.widget.FrameLayout",
+      "desc": "Messages",
       "clickable": true,
       "selected": false
      },

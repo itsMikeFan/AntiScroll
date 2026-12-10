@@ -1,6 +1,10 @@
 package io.github.itsmikefan.antiscroll
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -99,6 +103,10 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 @Composable
 private fun SetupCard(context: Context, resumed: Int) {
     val enabled = remember(resumed) { serviceEnabled(context) }
+    var notificationsOk by remember(resumed) {
+        mutableStateOf(Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsOk = it }
     val batteryOk = remember(resumed) { context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName) }
     Section("Setup") {
         Text(if (enabled) "✓ Protection service is on" else "Protection service is off")
@@ -116,6 +124,10 @@ private fun SetupCard(context: Context, resumed: Int) {
             Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
                 Text(if (Build.VERSION.SDK_INT >= 33) "2. Turn on in Accessibility" else "Turn on in Accessibility")
             }
+        }
+        if (!notificationsOk) {
+            Text("Allow notifications to pause from the notification shade and to hear if AntiScroll pauses itself.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow notifications") }
         }
         if (!batteryOk) {
             Text("Some phones stop background services. Let AntiScroll run without battery limits.", style = MaterialTheme.typography.bodySmall)
@@ -141,6 +153,7 @@ private fun ProtectionCard(prefs: Prefs) {
     Section("Protection") {
         Toggle("Block the Reels tab", reelsTab) { reelsTab = it; prefs.blockReelsTab = it }
         Toggle("Block reels from Explore, Search, profiles and links from other apps", other) { other = it; prefs.blockOtherReels = it }
+        Text("Off by default until detection has been checked on your phone.", style = MaterialTheme.typography.bodySmall)
         Text("Reels sent to you in DMs always play.", style = MaterialTheme.typography.bodySmall)
         Text("Reels blocked so far: ${prefs.bounces}", style = MaterialTheme.typography.bodySmall)
 

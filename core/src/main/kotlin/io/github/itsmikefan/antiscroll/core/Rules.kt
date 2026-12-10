@@ -27,13 +27,14 @@ data class AppRules(val packageName: String, val homeTab: NodeMatcher, val scree
     }
 }
 
-/** Finds a node by any of its resource IDs or content descriptions. */
-data class NodeMatcher(val ids: List<String>, val descriptions: List<String>) {
+/** Finds a node by any of its resource IDs or content descriptions, inside the [within] containers. */
+data class NodeMatcher(val ids: List<String>, val descriptions: List<String>, val within: List<String>) {
     companion object {
         fun parse(pkg: String, o: JsonObject) = NodeMatcher(
             ids = o.strings("ids").map { fullId(pkg, it) },
             descriptions = o.strings("descriptions"),
-        )
+            within = o.strings("within").map { fullId(pkg, it) },
+        ).also { require(it.descriptions.isEmpty() || it.within.isNotEmpty()) { "descriptions need within" } }
     }
 }
 
@@ -63,11 +64,14 @@ data class ScreenRule(
 sealed interface Signal {
     val weight: Double
 
-    /** Any node with one of these IDs is on screen (and selected, if [selected] is set). */
-    data class ViewId(val ids: List<String>, val selected: Boolean?, override val weight: Double) : Signal
+    /**
+     * Any on-screen node with one of these IDs (selected, if [selected] is set), inside one of the
+     * [within] containers when that list is not empty.
+     */
+    data class ViewId(val ids: List<String>, val selected: Boolean?, val within: List<String>, override val weight: Double) : Signal
 
-    /** Any node with one of these content descriptions (per locale) is on screen. */
-    data class Description(val values: List<String>, val selected: Boolean?, override val weight: Double) : Signal
+    /** An on-screen node with one of these exact content descriptions (per locale), inside a [within] container. */
+    data class Description(val values: List<String>, val selected: Boolean?, val within: List<String>, override val weight: Double) : Signal
 
     /** The last window-state class name contains one of these strings. */
     data class WindowClass(val contains: List<String>, override val weight: Double) : Signal
@@ -87,9 +91,14 @@ sealed interface Signal {
         fun parse(pkg: String, o: JsonObject): Signal {
             val w = o["weight"]!!.jsonPrimitive.double
             val sel = o["selected"]?.jsonPrimitive?.booleanOrNull
+            val within = o.strings("within").map { fullId(pkg, it) }
             return when (val t = o.str("type")) {
-                "viewId" -> ViewId(o.strings("ids").map { fullId(pkg, it) }, sel, w)
-                "description" -> Description(o.strings("values"), sel, w)
+                "viewId" -> ViewId(o.strings("ids").map { fullId(pkg, it) }, sel, within, w)
+                "description" -> {
+                    // Descriptions are only searched inside a container: whole-screen text matching hit captions and chats.
+                    require(within.isNotEmpty()) { "description signals need within" }
+                    Description(o.strings("values"), sel, within, w)
+                }
                 "windowClass" -> WindowClass(o.strings("contains"), w)
                 "previousScreen" -> PreviousScreen(
                     o.strings("screens").toSet(),

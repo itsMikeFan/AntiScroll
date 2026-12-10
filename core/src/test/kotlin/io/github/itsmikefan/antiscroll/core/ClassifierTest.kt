@@ -10,11 +10,12 @@ class ClassifierTest {
     private var now = 0L
     private val classifier = Classifier(rules) { now }
 
-    private fun golden(screen: String) = File(rulesDir, "golden/$ig").listFiles()!!
-        .first { it.name.startsWith("${screen}__") }.let { ScreenDump.fromJson(it.readText()) }
+    private fun golden(screen: String, name: String = "") = File(rulesDir, "golden/$ig").listFiles()!!
+        .filter { it.name.startsWith("${screen}__") && name in it.name }.minBy { it.name }
+        .let { ScreenDump.fromJson(it.readText()) }
 
     private val reelViewer = TreeQuery(UiNode(children = listOf(UiNode(id = "$ig:id/clips_viewer_view_pager"))), ig)
-    private val profile = golden("UNKNOWN").query()
+    private val profile = golden("PROFILE", "synthetic-profile.json").query()
 
     private fun see(q: UiQuery, forMs: Long = 3000): String =
         classifier.classify(q, 0).screen.also { now += forMs }
@@ -63,6 +64,20 @@ class ClassifierTest {
     }
 
     @Test
+    fun offScreenReelsPagerIsNeverEvidence() {
+        // Instagram keeps the Reels tab's views alive after you leave it; 0.1.2 bounced Messages because of that.
+        val hidden = UiNode(children = listOf(UiNode(visible = false, children = listOf(UiNode(id = "$ig:id/clips_viewer_view_pager")))))
+        assertEquals(UNKNOWN, Classifier(rules).classify(TreeQuery(hidden, ig), 0).screen)
+    }
+
+    @Test
+    fun descriptionSignalsMustBeScopedToAContainer() {
+        assertFailsWith<IllegalArgumentException> {
+            Rules.parse("""{"schema":1,"apps":{"p":{"screens":[{"screen":"S","threshold":1,"signals":[{"type":"description","values":["Reels"],"weight":1}]}]}}}""")
+        }
+    }
+
+    @Test
     fun versionGating() {
         val r = Rules.parse(
             """{"schema":1,"apps":{"p":{"screens":[
@@ -80,12 +95,14 @@ class ClassifierTest {
             """{"schema":1,"apps":{"p":{"homeTab":{"ids":["home"]},"screens":[
               {"screen":"S","threshold":2,"signals":[
                 {"type":"windowClass","contains":["ClipsActivity"],"weight":1},
-                {"type":"description","values":["Reels"],"selected":true,"weight":1}]}]}}}""",
+                {"type":"description","values":["Reels"],"selected":true,"within":["nav"],"weight":1}]}]}}}""",
         )
         assertEquals(listOf("p:id/home"), r.apps["p"]!!.homeTab.ids)
-        val tree = UiNode(desc = "reels", selected = true)
-        assertEquals("S", Classifier(r).classify(TreeQuery(tree, "p", "com.x.ClipsActivity"), 0).screen)
-        assertEquals(UNKNOWN, Classifier(r).classify(TreeQuery(tree, "p", "com.x.Main"), 0).screen)
+        val inNav = UiNode(id = "p:id/nav", children = listOf(UiNode(desc = "reels", selected = true)))
+        assertEquals("S", Classifier(r).classify(TreeQuery(inNav, "p", "com.x.ClipsActivity"), 0).screen)
+        assertEquals(UNKNOWN, Classifier(r).classify(TreeQuery(inNav, "p", "com.x.Main"), 0).screen)
+        val outsideNav = UiNode(children = listOf(UiNode(desc = "reels", selected = true)))
+        assertEquals(UNKNOWN, Classifier(r).classify(TreeQuery(outsideNav, "p", "com.x.ClipsActivity"), 0).screen)
     }
 
     @Test

@@ -23,6 +23,7 @@ class Overlays(private val service: AccessibilityService) {
     private val autoHide = Runnable { hideCover() }
     private var cover: View? = null
     private var inspectorButton: View? = null
+    private val feedCovers = ArrayList<View>()
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
         .setOnAudioFocusChangeListener { }
@@ -79,9 +80,38 @@ class Overlays(private val service: AccessibilityService) {
         inspectorButton = null
     }
 
+    /**
+     * Opaque boxes over reels in the feed, one per [rects] entry ([left, top, right, bottom] in screen
+     * pixels); an empty list removes them. Touches pass through, so the feed still scrolls.
+     */
+    fun showFeedCovers(rects: List<List<Int>>) {
+        while (feedCovers.size > rects.size) wm.removeView(feedCovers.removeAt(feedCovers.lastIndex))
+        rects.forEachIndexed { i, r ->
+            val p = params(r[2] - r[0], r[3] - r[1], touchable = false).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = r[0]
+                y = r[1]
+            }
+            val view = feedCovers.getOrNull(i)
+            if (view != null) {
+                wm.updateViewLayout(view, p)
+                return@forEachIndexed
+            }
+            val v = TextView(service).apply {
+                text = "Reel hidden by AntiScroll"
+                gravity = Gravity.CENTER
+                textSize = 16f
+                setTextColor(Color.rgb(180, 186, 196))
+                setBackgroundColor(Color.rgb(16, 20, 24))
+            }
+            runCatching { wm.addView(v, p) }.onSuccess { feedCovers += v }
+        }
+    }
+
     fun hideAll() {
         hideCover()
         hideInspectorButton()
+        showFeedCovers(emptyList())
     }
 
     private fun params(w: Int, h: Int, touchable: Boolean) = LayoutParams(

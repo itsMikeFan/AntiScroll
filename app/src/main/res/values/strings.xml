@@ -35,9 +35,9 @@
     <string name="block_other_reels_body">Off by default until detection has been checked on your phone.</string>
     <string name="block_dm_swipe">One reel at a time from DMs</string>
     <string name="block_dm_swipe_body">A reel a friend sends you plays. Swiping on to the next one takes you back.</string>
+    <string name="cover_feed_reels">Cover reels in the Home feed</string>
+    <string name="cover_feed_reels_body">A dark box sits over each reel as you scroll. Photo and carousel posts stay visible.</string>
     <string name="protection_always_allowed">Stories are left alone.</string>
-    <string name="coming_next">Coming next</string>
-    <string name="coming_next_body">Covers over reels in your home feed.</string>
     <string name="appearance">Appearance</string>
     <string name="updates">Updates</string>
     <string name="theme_system">Match system</string>

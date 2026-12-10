@@ -13,6 +13,7 @@ class Prefs(context: Context) {
     var blockReelsTab by bool("block_reels_tab", true)
     // Off until detection is verified on a real phone: in 0.1.2 it blocked profiles and Messages.
     var blockOtherReels by bool("block_other_reels", false)
+    var blockDmSwipe by bool("block_dm_swipe", true)
     var inspector by bool("inspector", false)
     var pausedUntil by long(PAUSED_UNTIL, 0)
     var bounces by long("stat_bounces", 0)

@@ -33,9 +33,11 @@
     <string name="block_reels_tab_body">Opening Reels from the bottom bar returns you to your feed.</string>
     <string name="block_other_reels">Block reels from Explore, Search, profiles and links</string>
     <string name="block_other_reels_body">Off by default until detection has been checked on your phone.</string>
-    <string name="protection_always_allowed">Reels friends send you in DMs always play. Stories are left alone.</string>
+    <string name="block_dm_swipe">One reel at a time from DMs</string>
+    <string name="block_dm_swipe_body">A reel a friend sends you plays. Swiping on to the next one takes you back.</string>
+    <string name="protection_always_allowed">Stories are left alone.</string>
     <string name="coming_next">Coming next</string>
-    <string name="coming_next_body">One reel at a time from DMs (no swiping to the next) and covers over reels in your home feed.</string>
+    <string name="coming_next_body">Covers over reels in your home feed.</string>
     <string name="appearance">Appearance</string>
     <string name="updates">Updates</string>
     <string name="theme_system">Match system</string>

@@ -16,6 +16,9 @@ class ClassifierTest {
 
     private val reelViewer = TreeQuery(UiNode(children = listOf(UiNode(id = "$ig:id/clips_viewer_view_pager"))), ig)
     private val profile = golden("PROFILE", "synthetic-profile.json").query()
+    private val thread = golden("DIRECT_THREAD", "device").query()
+    private val friendReel = golden("REEL_VIEWER_FROM_DM", "device").query()
+    private val swipedReel = ScreenDump.fromJson(File(rulesDir, "sequences/$ig/dm-reel-swiped-to-next.json").readText()).query()
 
     private fun see(q: UiQuery, forMs: Long = 3000): String =
         classifier.classify(q, 0).screen.also { now += forMs }
@@ -33,17 +36,26 @@ class ClassifierTest {
     }
 
     @Test
-    fun reelOpenedFromDmThreadIsAllowedAndStaysSoWhileWatching() {
-        see(golden("DIRECT_THREAD").query())
-        assertEquals("REEL_VIEWER_FROM_DM", see(reelViewer))
-        assertEquals("REEL_VIEWER_FROM_DM", see(reelViewer, 60_000))
+    fun friendsReelPlaysAndTheReelsAfterItAreCaught() {
+        assertEquals("DIRECT_THREAD", see(thread))
+        assertEquals("REEL_VIEWER_FROM_DM", see(friendReel, 60_000))
+        assertEquals("REEL_VIEWER_DM_NEXT", see(swipedReel))
+        assertEquals("REEL_VIEWER_DM_NEXT", see(swipedReel)) // and the one after that
+        assertEquals("REEL_VIEWER_FROM_DM", see(friendReel)) // swiping back up is fine
     }
 
     @Test
     fun briefUnknownTransitionDoesNotLoseDmContext() {
-        see(golden("DIRECT_THREAD").query())
+        see(friendReel)
         see(TreeQuery(UiNode(), ig), forMs = 300)
-        assertEquals("REEL_VIEWER_FROM_DM", see(reelViewer))
+        assertEquals("REEL_VIEWER_DM_NEXT", see(swipedReel))
+    }
+
+    @Test
+    fun aReelWithoutTheReplyBarRightAfterTheChatIsNotTreatedAsSwiped() {
+        // e.g. the friend's reel's first frame, before its reply bar appears: must not be sent back.
+        see(thread)
+        assertEquals("REEL_VIEWER_OTHER", see(swipedReel))
     }
 
     @Test
@@ -51,8 +63,8 @@ class ClassifierTest {
         see(golden("HOME_FEED").query())
         assertEquals("REEL_VIEWER_OTHER", see(reelViewer))
 
-        see(golden("DIRECT_THREAD").query())
-        see(reelViewer)
+        see(thread)
+        see(friendReel)
         see(profile, forMs = 5000) // tapped the creator, browsed their profile
         assertEquals("REEL_VIEWER_OTHER", see(reelViewer))
     }

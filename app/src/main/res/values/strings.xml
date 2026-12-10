@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AntiScroll</string>
+    <string name="a11y_description">AntiScroll watches which Instagram screen is open so it can block Reels and send you back to your feed. It only watches Instagram and never stores or sends anything Instagram shows. Not affiliated with Meta or Instagram.</string>
+</resources>

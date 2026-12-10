@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "rulesVersion": 1,
+  "apps": {
+    "com.instagram.android": {
+      "_note": "Starting guesses, NOT verified on a device. Replace with IDs from Inspector dumps (Diagnostics > Inspector) and add each dump to rules/golden.",
+      "homeTab": { "ids": ["feed_tab"], "descriptions": ["Home"] },
+      "screens": [
+        {
+          "screen": "REELS_TAB",
+          "threshold": 1.0,
+          "signals": [
+            { "type": "viewId", "ids": ["clips_tab"], "selected": true, "weight": 1.0 },
+            { "type": "description", "values": ["Reels"], "selected": true, "weight": 1.0 },
+            { "type": "viewId", "ids": ["clips_viewer_view_pager", "clips_viewer_container"], "weight": 0.3 }
+          ]
+        },
+        {
+          "screen": "HOME_FEED",
+          "threshold": 1.0,
+          "signals": [
+            { "type": "viewId", "ids": ["feed_tab"], "selected": true, "weight": 1.0 },
+            { "type": "description", "values": ["Home"], "selected": true, "weight": 1.0 }
+          ]
+        },
+        {
+          "screen": "DIRECT_INBOX",
+          "threshold": 1.0,
+          "signals": [
+            { "type": "viewId", "ids": ["inbox_refreshable_thread_list_recyclerview", "direct_inbox_list"], "weight": 1.0 }
+          ]
+        },
+        {
+          "screen": "DIRECT_THREAD",
+          "threshold": 1.0,
+          "signals": [
+            { "type": "viewId", "ids": ["row_thread_composer_edittext", "thread_composer_edittext"], "weight": 1.0 },
+            { "type": "viewId", "ids": ["clips_viewer_view_pager", "clips_viewer_container"], "weight": -1.0 }
+          ]
+        },
+        {
+          "screen": "REEL_VIEWER_FROM_DM",
+          "threshold": 1.0,
+          "signals": [
+            { "type": "viewId", "ids": ["clips_viewer_view_pager", "clips_viewer_container"], "weight": 0.6 },
+            {
+              "type": "previousScreen",
+              "screens": ["DIRECT_THREAD", "DIRECT_INBOX"],
+              "skip": ["REEL_VIEWER_FROM_DM", "REEL_VIEWER_OTHER"],
+              "transientMs": 1500,
+              "weight": 0.6
+            },
+            { "type": "viewId", "ids": ["clips_tab"], "selected": true, "weight": -2.0 }
+          ]
+        },
+        {
+          "screen": "REEL_VIEWER_OTHER",
+          "threshold": 0.6,
+          "signals": [
+            { "type": "viewId", "ids": ["clips_viewer_view_pager", "clips_viewer_container"], "weight": 0.6 },
+            { "type": "viewId", "ids": ["clips_tab"], "selected": true, "weight": -2.0 }
+          ]
+        }
+      ]
+    }
+  }
+}

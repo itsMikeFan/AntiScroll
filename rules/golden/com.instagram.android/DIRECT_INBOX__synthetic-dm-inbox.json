@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "packageName": "com.instagram.android",
+ "versionCode": 0,
+ 
+ "root": {
+  "cls": "android.widget.FrameLayout",
+  "bounds": [
+   0,
+   0,
+   1080,
+   2400
+  ],
+  "children": [
+   {
+    "id": "com.instagram.android:id/inbox_refreshable_thread_list_recyclerview",
+    "cls": "androidx.recyclerview.widget.RecyclerView"
+   }
+  ]
+ }
+}

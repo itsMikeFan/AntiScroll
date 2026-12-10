@@ -1,0 +1,18 @@
+package io.github.itsmikefan.antiscroll
+
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Live service state for the Diagnostics card. In memory only, never sent anywhere. */
+object Diagnostics {
+    data class State(
+        val running: Boolean = false,
+        val screen: String = "—",
+        val score: Double = 0.0,
+        val instagramVersion: Long = 0,
+        val recent: List<String> = emptyList(),
+        val rulesVersion: Int = 0,
+        val lastDump: String? = null,
+    )
+
+    val state = MutableStateFlow(State())
+}

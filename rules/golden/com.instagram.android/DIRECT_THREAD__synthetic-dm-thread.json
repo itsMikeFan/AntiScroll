@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "packageName": "com.instagram.android",
+ "versionCode": 0,
+ 
+ "root": {
+  "cls": "android.widget.FrameLayout",
+  "bounds": [
+   0,
+   0,
+   1080,
+   2400
+  ],
+  "children": [
+   {
+    "id": "com.instagram.android:id/row_thread_composer_edittext",
+    "cls": "android.widget.EditText"
+   }
+  ]
+ }
+}

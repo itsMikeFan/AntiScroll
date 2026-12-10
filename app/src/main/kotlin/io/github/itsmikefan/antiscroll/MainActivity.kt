@@ -80,7 +80,7 @@ private fun Home(prefs: Prefs, resumed: Int) {
         Text("AntiScroll", style = MaterialTheme.typography.headlineMedium)
         SetupCard(context, resumed)
         ProtectionCard(prefs)
-        UpdatesCard(context, prefs)
+        UpdatesCard(context)
         DiagnosticsCard(context, prefs)
         Text("Not affiliated with Meta or Instagram.", style = MaterialTheme.typography.bodySmall)
     }
@@ -179,36 +179,40 @@ private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit)
 }
 
 @Composable
-private fun UpdatesCard(context: Context, prefs: Prefs) {
+private fun UpdatesCard(context: Context) {
     val updater = remember { Updater(context) }
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
     var release by remember { mutableStateOf<Updater.Release?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    fun check() {
+    fun check(silent: Boolean) {
         busy = true
-        status = "Checking…"
+        if (!silent) status = "Checking…"
         scope.launch {
             runCatching { updater.checkForUpdate() }
-                .onSuccess { release = it; status = if (it == null) "You're up to date." else "Version ${it.tag} is available." }
-                .onFailure { status = "Couldn't check: ${it.message}" }
-            prefs.lastUpdateCheck = System.currentTimeMillis()
+                .onSuccess { release = it; status = if (it == null) "You're up to date." else "Version ${it.versionName} is available." }
+                // A silent launch check stays quiet offline; a manual check shows the error.
+                .onFailure { if (!silent) status = "Couldn't check: ${it.message}" }
             busy = false
         }
     }
-    // Check at most once a day when the app is opened.
-    LaunchedEffect(Unit) { if (System.currentTimeMillis() - prefs.lastUpdateCheck > 24 * 3600_000L) check() }
+    LaunchedEffect(Unit) { if (updater.enabled) check(silent = true) }
 
     Section("Updates") {
         Text("Installed: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+        if (!updater.enabled) {
+            Text("Test builds don't update themselves. Install the release from GitHub.", style = MaterialTheme.typography.bodySmall)
+            return@Section
+        }
         if (status.isNotEmpty()) Text(status)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !busy, onClick = ::check) { Text("Check now") }
+            OutlinedButton(enabled = !busy, onClick = { check(silent = false) }) { Text("Check now") }
             release?.let { r ->
                 Button(enabled = !busy, onClick = {
+                    if (!updater.canInstall()) { updater.openInstallPermissionSettings(); return@Button }
                     busy = true
-                    status = "Downloading ${r.tag}…"
+                    status = "Downloading ${r.versionName}…"
                     scope.launch {
                         runCatching { updater.download(r) }
                             .onSuccess { status = "Downloaded. Confirm the install."; updater.install(it) }

@@ -33,6 +33,7 @@ class AntiScrollService : AccessibilityService() {
     private lateinit var overlays: Overlays
     private lateinit var reels: ReelsBlocker
     private val pending = AtomicBoolean(false)
+    private val recheck = Runnable { process() }
     @Volatile private var windowClass: String? = null
     private var lastScreen = UNKNOWN
     private var igVersion = 0L
@@ -80,15 +81,27 @@ class AntiScrollService : AccessibilityService() {
 
     private fun process() {
         pending.set(false)
-        val root = instagramRoot() ?: return
+        val root = instagramRoot()
+        if (root == null) {
+            main.post { overlays.showFeedCovers(emptyList()) }
+            return
+        }
         val version = instagramVersion()
-        val c = classifier.classify(AndroidUiQuery(root, windowClass), version)
+        val q = AndroidUiQuery(root, windowClass)
+        val c = classifier.classify(q, version)
         lastScreen = c.screen
         Diagnostics.state.value = Diagnostics.state.value.copy(
             screen = c.screen, score = c.score, instagramVersion = version, recent = classifier.recent,
         )
         rules.apps[INSTAGRAM]?.let { app ->
             reels.onScreen(c.screen, c.score, root, app.homeTab) { ScreenDump(INSTAGRAM, version, windowClass, c.screen, root.dumpTree()) }
+            // Only while Instagram is in front: covers must never sit over another app.
+            val inFront = rootInActiveWindow?.packageName == INSTAGRAM
+            val rects = if (inFront && prefs.coverFeedReels && prefs.protectionActive()) app.feedCovers?.rects(c.screen, q).orEmpty() else emptyList()
+            main.post { overlays.showFeedCovers(rects) }
+            // Re-check while covers are up: leaving Instagram or a still feed sends no events.
+            worker.removeCallbacks(recheck)
+            if (rects.isNotEmpty()) worker.postDelayed(recheck, 700)
         }
     }
 

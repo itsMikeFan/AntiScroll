@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "apps": {
     "com.instagram.android": {
       "_note": "Verified on Instagram 386421837 from Inspector dumps (rules/golden/*device*): the nav bar is tab_bar with feed_tab, clips_tab, direct_tab, search_tab and profile_tab, each reporting selected; the Reels tab viewer is clips_viewer_view_pager. DM thread (row_thread_composer_edittext) and the DM reel viewer are verified too: a friend's reel shows reel_viewer_message_composer (the reply bar), the reels you swipe to after it don't. Still unverified: reels opened from Explore, Search or a profile. Only on-screen views count; the bottom-15% clues are a fallback in case Instagram renames tab_bar.",
@@ -401,7 +401,19 @@
             }
           ]
         }
-      ]
+      ],
+      "feedCovers": {
+        "_note": "Every video row in the Home feed is a reel (video_container); photo (row_feed_photo_imageview) and carousel (carousel_media_group) posts are left alone. Verified on 386421837.",
+        "screens": [
+          "HOME_FEED"
+        ],
+        "ids": [
+          "video_container"
+        ],
+        "clipAbove": [
+          "tab_bar"
+        ]
+      }
     }
   }
 }

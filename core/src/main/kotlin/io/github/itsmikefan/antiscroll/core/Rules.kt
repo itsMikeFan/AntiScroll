@@ -17,12 +17,13 @@ data class Rules(val rulesVersion: Int, val apps: Map<String, AppRules>) {
     }
 }
 
-data class AppRules(val packageName: String, val homeTab: NodeMatcher, val screens: List<ScreenRule>) {
+data class AppRules(val packageName: String, val homeTab: NodeMatcher, val screens: List<ScreenRule>, val feedCovers: FeedCovers? = null) {
     companion object {
         fun parse(pkg: String, o: JsonObject) = AppRules(
             packageName = pkg,
             homeTab = NodeMatcher.parse(pkg, o["homeTab"]?.jsonObject ?: JsonObject(emptyMap())),
             screens = o["screens"]!!.jsonArray.map { ScreenRule.parse(pkg, it.jsonObject) },
+            feedCovers = o["feedCovers"]?.jsonObject?.let { FeedCovers.parse(pkg, it) },
         )
     }
 }
@@ -137,4 +138,4 @@ sealed interface Signal {
 /** Rules may write "clips_tab"; the tree reports "com.instagram.android:id/clips_tab". */
 internal fun fullId(pkg: String, id: String) = if (':' in id) id else "$pkg:id/$id"
 
-private fun JsonObject.strings(key: String) = this[key]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+internal fun JsonObject.strings(key: String) = this[key]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()

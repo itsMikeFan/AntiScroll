@@ -14,13 +14,12 @@ fun ProtectionScreen(prefs: Prefs) {
     val reelsTab by prefs.observe { blockReelsTab }
     val other by prefs.observe { blockOtherReels }
     val dmSwipe by prefs.observe { blockDmSwipe }
+    val feed by prefs.observe { coverFeedReels }
     SectionCard(stringResource(R.string.instagram), padded = false) {
         SwitchRow(stringResource(R.string.block_reels_tab), stringResource(R.string.block_reels_tab_body), reelsTab) { prefs.blockReelsTab = it }
         SwitchRow(stringResource(R.string.block_dm_swipe), stringResource(R.string.block_dm_swipe_body), dmSwipe) { prefs.blockDmSwipe = it }
+        SwitchRow(stringResource(R.string.cover_feed_reels), stringResource(R.string.cover_feed_reels_body), feed) { prefs.coverFeedReels = it }
         SwitchRow(stringResource(R.string.block_other_reels), stringResource(R.string.block_other_reels_body), other) { prefs.blockOtherReels = it }
         Hint(stringResource(R.string.protection_always_allowed), Modifier.padding(horizontal = 16.dp))
-    }
-    SectionCard(stringResource(R.string.coming_next)) {
-        Hint(stringResource(R.string.coming_next_body))
     }
 }

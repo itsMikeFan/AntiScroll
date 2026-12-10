@@ -14,39 +14,64 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** Checks the public repo's latest GitHub Release and installs it after verifying its SHA-256. */
+/**
+ * Self-update from GitHub Releases (the app is sideloaded), following ProFit's updater,
+ * plus a SHA-256 check against the checksum file the release workflow publishes.
+ */
 class Updater(private val context: Context) {
-    data class Release(val tag: String, val apkUrl: String, val sha256Url: String)
+    data class Release(val versionCode: Int, val versionName: String, val apkUrl: String, val sha256Url: String)
 
-    /** The latest release if it is newer than this build, else null. */
+    private val repo = BuildConfig.UPDATE_REPO
+    private val downloadPrefix = "https://github.com/$repo/releases/download/"
+
+    /** Debug builds have a different app id, so they never self-update. */
+    val enabled = !BuildConfig.DEBUG
+
+    /** The latest release if it is newer than this build, else null. Throws on network errors. */
     suspend fun checkForUpdate(): Release? = withContext(Dispatchers.IO) {
-        val o = JSONObject(get("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest").decodeToString())
+        val conn = open("https://api.github.com/repos/$repo/releases/latest")
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        val o = try {
+            if (conn.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return@withContext null // no release yet
+            check(conn.responseCode == HttpURLConnection.HTTP_OK) { "GitHub answered ${conn.responseCode}" }
+            JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
         val tag = o.getString("tag_name")
-        if (!Versions.isNewer(tag, BuildConfig.VERSION_NAME)) return@withContext null
+        val code = Versions.versionCodeFromTag(tag) ?: return@withContext null
+        if (code <= BuildConfig.VERSION_CODE) return@withContext null
         val assets = o.getJSONArray("assets").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-        val apk = assets.first { it.getString("name").endsWith(".apk") }
-        val sha = assets.first { it.getString("name") == apk.getString("name") + ".sha256" }
-        Release(tag, apk.getString("browser_download_url"), sha.getString("browser_download_url"))
+        val apk = assets.firstOrNull { it.getString("name").endsWith(".apk") } ?: return@withContext null
+        val sha = assets.firstOrNull { it.getString("name") == apk.getString("name") + ".sha256" } ?: return@withContext null
+        val apkUrl = apk.getString("browser_download_url")
+        val shaUrl = sha.getString("browser_download_url")
+        // Only ever download from this repository's releases.
+        if (!apkUrl.startsWith(downloadPrefix, true) || !shaUrl.startsWith(downloadPrefix, true)) return@withContext null
+        Release(code, tag.removePrefix("v"), apkUrl, shaUrl)
     }
 
-    /** Downloads the APK and refuses it unless it matches the published checksum. */
+    /** Downloads the APK into the cache and refuses it unless it matches the published checksum. */
     suspend fun download(r: Release): File = withContext(Dispatchers.IO) {
-        val expected = get(r.sha256Url).decodeToString().trim().substringBefore(' ').lowercase()
-        val bytes = get(r.apkUrl)
+        val expected = fetch(r.sha256Url).decodeToString().trim().substringBefore(' ').lowercase()
+        val bytes = fetch(r.apkUrl)
         val actual = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(actual == expected) { "Checksum mismatch, update rejected" }
-        File(context.cacheDir, "updates/antiscroll.apk").apply { parentFile?.mkdirs(); writeBytes(bytes) }
+        val dir = File(context.cacheDir, "updates").apply { deleteRecursively(); mkdirs() }
+        File(dir, "AntiScroll-${r.versionName}.apk").apply { writeBytes(bytes) }
     }
 
-    /** Hands the APK to the system installer; the user confirms. */
+    fun canInstall() = context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermissionSettings() {
+        context.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    /** Hands the APK to the system installer; Android checks it is signed with the same key. */
     fun install(apk: File) {
-        if (!context.packageManager.canRequestPackageInstalls()) {
-            context.startActivity(
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            return
-        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
         context.startActivity(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
@@ -54,17 +79,20 @@ class Updater(private val context: Context) {
         )
     }
 
-    private fun get(url: String): ByteArray {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "AntiScroll-updater")
-        if (url.startsWith("https://api.github.com/")) c.setRequestProperty("Accept", "application/vnd.github+json")
-        c.connectTimeout = 15_000
-        c.readTimeout = 60_000
+    private fun fetch(url: String): ByteArray {
+        val c = open(url)
         try {
-            check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
+            check(c.responseCode == HttpURLConnection.HTTP_OK) { "Download failed (${c.responseCode})" }
             return c.inputStream.use { it.readBytes() }
         } finally {
             c.disconnect()
         }
+    }
+
+    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+        setRequestProperty("User-Agent", "AntiScroll-updater")
+        connectTimeout = 15_000
+        readTimeout = 30_000
+        instanceFollowRedirects = true
     }
 }

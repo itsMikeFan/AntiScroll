@@ -21,20 +21,28 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"itsMikeFan/AntiScroll\"")
     }
 
+    // Release signing comes from environment variables set by the release workflow. Never commit the keystore.
+    val keystorePath = System.getenv("ANTISCROLL_KEYSTORE_PATH")
     signingConfigs {
-        create("release") {
-            // Set by the release workflow from GitHub secrets. Never commit the keystore.
-            System.getenv("SIGNING_KEYSTORE")?.let { storeFile = file(it) }
-            storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-            keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANTISCROLL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANTISCROLL_KEY_ALIAS")
+                keyPassword = System.getenv("ANTISCROLL_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (System.getenv("SIGNING_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
+        // Debug builds from PR checks install beside the release app and never self-update.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 

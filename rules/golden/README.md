@@ -4,8 +4,11 @@ Each file is a screen dump saved by the app's Inspector (Diagnostics > Inspector
 `golden/<package>/` and named `<EXPECTED_SCREEN>__<what>.json`. `./gradlew :core:test` checks that
 every dump still classifies as its expected screen, so a rules change can't silently break one.
 
-Files whose name contains `synthetic` were written by hand to exercise the engine before real dumps existed.
-Replace them with real dumps from a device as soon as you have them.
+Files named `*__device-ig<versionCode>*.json` are real dumps from a phone. This repo is public, so run every
+real dump through `tools/redact_dump.py` first: it keeps IDs, classes, bounds and state, and drops every content
+description that isn't a generic Instagram label (usernames, captions, message previews).
+
+Files whose name contains `synthetic` were written by hand to exercise cases no real dump covers yet.
 
 Reel viewers (`REEL_VIEWER_*`) depend on where the user came from, so they are tested as
 sequences in `ClassifierTest`, not as single dumps here.

@@ -1,4 +1,6 @@
-package io.github.itsmikefan.antiscroll
+package io.github.itsmikefan.antiscroll.update
+
+import io.github.itsmikefan.antiscroll.BuildConfig
 
 import android.content.Context
 import android.content.Intent
@@ -19,7 +21,7 @@ import java.security.MessageDigest
  * plus a SHA-256 check against the checksum file the release workflow publishes.
  */
 class Updater(private val context: Context) {
-    data class Release(val versionCode: Int, val versionName: String, val apkUrl: String, val sha256Url: String)
+    data class Release(val versionCode: Int, val versionName: String, val apkUrl: String, val sha256Url: String, val notes: String)
 
     private val repo = BuildConfig.UPDATE_REPO
     private val downloadPrefix = "https://github.com/$repo/releases/download/"
@@ -48,7 +50,7 @@ class Updater(private val context: Context) {
         val shaUrl = sha.getString("browser_download_url")
         // Only ever download from this repository's releases.
         if (!apkUrl.startsWith(downloadPrefix, true) || !shaUrl.startsWith(downloadPrefix, true)) return@withContext null
-        Release(code, tag.removePrefix("v"), apkUrl, shaUrl)
+        Release(code, tag.removePrefix("v"), apkUrl, shaUrl, o.optString("body"))
     }
 
     /** Downloads the APK into the cache and refuses it unless it matches the published checksum. */

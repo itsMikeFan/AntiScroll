@@ -38,7 +38,7 @@ class ReelsBlocker(
         }
         if ((breaker.sinceLastBounce() ?: Long.MAX_VALUE) < 400) return // give the last bounce time to land
         lastBounceDump = runCatching(capture).getOrNull()
-        prefs.bounces = prefs.bounces + 1
+        prefs.countBounce()
         if (breaker.onBounce()) {
             trip()
             return

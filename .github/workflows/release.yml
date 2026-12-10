@@ -46,7 +46,7 @@ jobs:
           ANTISCROLL_KEY_ALIAS: ${{ secrets.ANTISCROLL_KEY_ALIAS }}
           ANTISCROLL_KEY_PASSWORD: ${{ secrets.ANTISCROLL_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon :core:test :app:assembleRelease \
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleRelease \
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME"
           mv app/build/outputs/apk/release/app-release.apk "AntiScroll-$VERSION_NAME.apk"
           sha256sum "AntiScroll-$VERSION_NAME.apk" > "AntiScroll-$VERSION_NAME.apk.sha256"

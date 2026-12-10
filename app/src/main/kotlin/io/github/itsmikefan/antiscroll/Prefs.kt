@@ -16,6 +16,20 @@ class Prefs(context: Context) {
     var inspector by bool("inspector", false)
     var pausedUntil by long(PAUSED_UNTIL, 0)
     var bounces by long("stat_bounces", 0)
+    var onboarded by bool("onboarded", false)
+    private var bouncesDay by long("stat_bounces_day", 0)
+    private var bouncesTodayRaw by long("stat_bounces_today", 0)
+
+    /** Reels blocked since local midnight. */
+    val bouncesToday: Long get() = if (bouncesDay == today()) bouncesTodayRaw else 0
+
+    fun countBounce() {
+        bounces += 1
+        bouncesTodayRaw = bouncesToday + 1
+        bouncesDay = today()
+    }
+
+    private fun today(): Long = java.time.LocalDate.now().toEpochDay()
 
     /** Inspector mode turns blocking off so every screen, Reels included, can be dumped. */
     fun protectionActive(now: Long = System.currentTimeMillis()) = consented && !inspector && now >= pausedUntil

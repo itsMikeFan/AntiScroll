@@ -51,7 +51,11 @@ fun StatusScreen(prefs: Prefs, onSetup: () -> Unit) {
     val pausedUntil by prefs.observe { pausedUntil }
     val inspector by prefs.observe { inspector }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    LaunchedEffect(pausedUntil) {
+        // Tick only while a pause runs, so the card flips back to "on" when it ends.
+        now = System.currentTimeMillis()
+        while (now < pausedUntil) { delay(1000); now = System.currentTimeMillis() }
+    }
     val paused = pausedUntil > now
     val palette = LocalPalette.current
     val time = { t: Long -> DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(t)) }

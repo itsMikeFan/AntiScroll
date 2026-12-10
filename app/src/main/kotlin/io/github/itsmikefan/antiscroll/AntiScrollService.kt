@@ -39,7 +39,7 @@ class AntiScrollService : AccessibilityService() {
     private var igVersionReadAt = 0L
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.INSPECTOR) main.post(::syncInspector)
+        if (key == Prefs.INSPECTOR) main.post { syncInspector(); refreshStatus() }
         if (key == Prefs.PAUSED_UNTIL) main.post(::refreshStatus)
     }
 
@@ -67,6 +67,7 @@ class AntiScrollService : AccessibilityService() {
         prefs.sp.registerOnSharedPreferenceChangeListener(prefsListener)
         syncInspector()
         refreshStatus()
+        instance = java.lang.ref.WeakReference(this)
         Diagnostics.state.value = Diagnostics.state.value.copy(running = true, rulesVersion = rules.rulesVersion)
     }
 
@@ -109,7 +110,17 @@ class AntiScrollService : AccessibilityService() {
     }
 
     private fun syncInspector() {
-        if (prefs.inspector) overlays.showInspectorButton { worker.post(::dumpScreen) } else overlays.hideInspectorButton()
+        if (prefs.inspector) overlays.showInspectorButton { requestDump() } else overlays.hideInspectorButton()
+    }
+
+    /** From the floating button, or from the notification's Dump screen action (which closes the shade first). */
+    fun requestDump(fromNotification: Boolean = false) {
+        if (!fromNotification) {
+            worker.post(::dumpScreen)
+            return
+        }
+        performGlobalAction(if (Build.VERSION.SDK_INT >= 31) GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE else GLOBAL_ACTION_BACK)
+        worker.postDelayed(::dumpScreen, 800)
     }
 
     /** Saves Instagram's current view tree (IDs, classes, descriptions, bounds; no text) to app storage. */
@@ -126,6 +137,11 @@ class AntiScrollService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    companion object {
+        /** The running service, for notification actions; null when it isn't running. */
+        @Volatile var instance: java.lang.ref.WeakReference<AntiScrollService>? = null
+    }
+
     override fun onDestroy() {
         if (::prefs.isInitialized) {
             prefs.sp.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -135,6 +151,7 @@ class AntiScrollService : AccessibilityService() {
             thread.quitSafely()
         }
         Diagnostics.state.value = Diagnostics.state.value.copy(running = false)
+        instance = null
         super.onDestroy()
     }
 }
@@ -142,6 +159,7 @@ class AntiScrollService : AccessibilityService() {
 /** Answers classifier questions from the live tree, memoised for one classification. */
 class AndroidUiQuery(private val root: AccessibilityNodeInfo, override val windowClass: String?) : UiQuery {
     override val packageName = root.packageName?.toString().orEmpty()
+    override val screenHeight = Rect().also { root.getBoundsInScreen(it) }.height().takeIf { it > 0 }
     private val byId = HashMap<Pair<String, List<String>>, List<UiNode>>()
     private val byDesc = HashMap<Pair<String, List<String>>, List<UiNode>>()
 
@@ -159,12 +177,15 @@ fun AccessibilityNodeInfo.findVisibleById(id: String, within: List<String> = emp
     findAccessibilityNodeInfosByViewId(id).filter { it.isVisibleToUser && it.isInside(within) }
 
 /**
- * On-screen nodes whose content description is exactly [desc], searched only inside the [within]
- * containers. No text search: it matched captions and chat messages.
+ * On-screen nodes whose content description is exactly [desc], inside the [within] containers.
+ * With no containers it searches the whole screen; rules then require a screen region (bottomFraction),
+ * so captions and chat text that merely contain the word never count.
  */
-fun AccessibilityNodeInfo.findVisibleByDescription(desc: String, within: List<String>): List<AccessibilityNodeInfo> =
-    within.flatMap { findVisibleById(it) }.flatMap { it.descendants() }
-        .filter { it.isVisibleToUser && it.contentDescription?.toString().equals(desc, ignoreCase = true) }
+fun AccessibilityNodeInfo.findVisibleByDescription(desc: String, within: List<String>): List<AccessibilityNodeInfo> {
+    val candidates = if (within.isEmpty()) findAccessibilityNodeInfosByText(desc)
+    else within.flatMap { findVisibleById(it) }.flatMap { it.descendants() }
+    return candidates.filter { it.isVisibleToUser && it.contentDescription?.toString().equals(desc, ignoreCase = true) }
+}
 
 private fun AccessibilityNodeInfo.isInside(within: List<String>): Boolean {
     if (within.isEmpty()) return true

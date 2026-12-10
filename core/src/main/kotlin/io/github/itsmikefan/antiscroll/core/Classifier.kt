@@ -10,6 +10,19 @@ data class Classification(val screen: String, val score: Double, val scores: Map
  * Keeps a short navigation history so rules can ask where the user came from.
  * Not thread-safe: call from one thread.
  */
+/** True when the node's top edge lies in the bottom [fraction] of the screen. Unknown positions never count. */
+fun inBottom(n: UiNode, fraction: Double, q: UiQuery): Boolean {
+    val h = q.screenHeight ?: return false
+    val top = n.bounds?.getOrNull(1) ?: return false
+    return h > 0 && top >= h * (1 - fraction)
+}
+
+private fun tallEnough(n: UiNode, fraction: Double, q: UiQuery): Boolean {
+    val h = q.screenHeight ?: return false
+    val b = n.bounds ?: return false
+    return h > 0 && b[3] - b[1] >= h * fraction
+}
+
 class Classifier(private val rules: Rules, private val clock: () -> Long = System::currentTimeMillis) {
     private data class Entry(val screen: String, val since: Long)
 
@@ -43,11 +56,16 @@ class Classifier(private val rules: Rules, private val clock: () -> Long = Syste
     }
 
     private fun matches(s: Signal, q: UiQuery, now: Long): Boolean = when (s) {
-        is Signal.ViewId -> s.ids.any { id -> q.nodesWithId(id, s.within).any { s.selected == null || it.selected == s.selected } }
-        is Signal.Description -> s.values.any { d -> q.nodesWithDescription(d, s.within).any { s.selected == null || it.selected == s.selected } }
+        is Signal.ViewId -> s.ids.any { id ->
+            q.nodesWithId(id, s.within).any { it.fits(s.selected, s.bottomFraction, q) && (s.minHeightFraction == null || tallEnough(it, s.minHeightFraction, q)) }
+        }
+        is Signal.Description -> s.values.any { d -> q.nodesWithDescription(d, s.within).any { it.fits(s.selected, s.bottomFraction, q) } }
         is Signal.WindowClass -> q.windowClass?.let { c -> s.contains.any { it in c } } ?: false
         is Signal.PreviousScreen -> previousScreen(s, now) in s.screens
     }
+
+    private fun UiNode.fits(selected: Boolean?, bottomFraction: Double?, q: UiQuery) =
+        (selected == null || this.selected == selected) && (bottomFraction == null || inBottom(this, bottomFraction, q))
 
     private fun previousScreen(s: Signal.PreviousScreen, now: Long): String? {
         for (i in history.indices.reversed()) {

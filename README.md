@@ -41,7 +41,7 @@ Instagram's view IDs change between versions. The IDs shipped today are **unveri
 
 1. In AntiScroll, open Diagnostics and turn on **Inspector mode** (this pauses blocking).
 2. In Instagram, open each screen (Home, Reels tab, a DM thread, a reel from a DM, a reel from
-   Explore) and tap **Dump screen**.
+   Explore) and tap the blue **Dump screen** button, or **Dump screen** in AntiScroll's notification.
 3. Back in AntiScroll, **Share dumps**. Use the IDs in them to update `rules/rules.json`, and
    add each dump to `rules/golden/com.instagram.android/` named `<SCREEN>__<what>.json`.
 4. `./gradlew :core:test` checks every golden dump still classifies correctly.

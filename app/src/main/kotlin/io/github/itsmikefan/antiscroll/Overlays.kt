@@ -13,7 +13,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
-import android.widget.Button
 import android.widget.TextView
 
 /** Owns every overlay window, so features never stack windows. Main thread only. */
@@ -58,15 +57,21 @@ class Overlays(private val service: AccessibilityService) {
 
     fun showInspectorButton(onTap: () -> Unit) {
         if (inspectorButton != null) return
-        inspectorButton = Button(service).apply {
+        val button = TextView(service).apply {
             text = "Dump screen"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(61, 90, 254))
+            setPadding(36, 28, 36, 28)
+            isClickable = true
             setOnClickListener { onTap() }
         }
         val p = params(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, touchable = true).apply {
             gravity = Gravity.TOP or Gravity.END
-            y = 200
+            y = 300
         }
-        wm.addView(inspectorButton, p)
+        // If the system refuses the overlay, the notification's Dump screen action still works.
+        runCatching { wm.addView(button, p) }.onSuccess { inspectorButton = button }
     }
 
     fun hideInspectorButton() {

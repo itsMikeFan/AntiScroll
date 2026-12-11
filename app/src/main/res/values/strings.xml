@@ -8,12 +8,13 @@
     <string name="status_on">Protection on</string>
     <string name="status_on_body">Opening Reels in Instagram sends you back to your feed. Reels friends send you in DMs still play.</string>
     <string name="status_off">Protection off</string>
-    <string name="status_off_body">AntiScroll\'s service isn\'t running, so nothing is blocked. Finish setup to turn it on.</string>
+    <string name="status_off_body">AntiScroll\'s service isn\'t running, so nothing is blocked. Android can switch it off after an update or to save battery.</string>
     <string name="status_paused">Paused until %1$s</string>
     <string name="status_paused_body">Reels aren\'t blocked until then. You can resume early below.</string>
     <string name="status_inspector">Inspector mode</string>
     <string name="status_inspector_body">Blocking is off while you save Instagram screens for diagnosis. Turn it off in Settings when you\'re done.</string>
     <string name="finish_setup">Finish setup</string>
+    <string name="turn_back_on">Turn on in Accessibility settings</string>
     <string name="pause_title">Pause</string>
     <string name="pause_hint">Pausing starts after a %1$d second wait, so it\'s a choice, not a reflex.</string>
     <string name="pause_until">Paused until %1$s.</string>

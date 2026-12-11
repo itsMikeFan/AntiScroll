@@ -19,8 +19,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 const val INSTAGRAM = "com.instagram.android"
 
+/** Display name for a watched package, for Diagnostics and messages. */
+fun appName(pkg: String?) = when (pkg) {
+    INSTAGRAM -> "Instagram"
+    null -> "—"
+    else -> if ("musically" in pkg || "trill" in pkg) "TikTok" else pkg
+}
+
 /**
- * Receives Instagram's accessibility events, classifies the screen on a background thread
+ * Receives the watched apps' accessibility events (every package in rules.json), classifies the screen on a background thread
  * and hands the result to the feature controllers.
  */
 class AntiScrollService : AccessibilityService() {
@@ -36,8 +43,7 @@ class AntiScrollService : AccessibilityService() {
     private val recheck = Runnable { process() }
     @Volatile private var windowClass: String? = null
     private var lastScreen = UNKNOWN
-    private var igVersion = 0L
-    private var igVersionReadAt = 0L
+    private val versions = HashMap<String, Pair<Long, Long>>() // package to (version code, read at)
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.INSPECTOR) main.post { syncInspector(); refreshStatus() }
@@ -82,22 +88,23 @@ class AntiScrollService : AccessibilityService() {
 
     private fun process() {
         pending.set(false)
-        val root = instagramRoot()
+        val root = watchedRoot()
         if (root == null) {
             main.post { overlays.showFeedCovers(emptyList()) }
             return
         }
-        val version = instagramVersion()
+        val pkg = root.packageName.toString()
+        val version = appVersion(pkg)
         val q = AndroidUiQuery(root, windowClass)
         val c = classifier.classify(q, version)
         lastScreen = c.screen
         Diagnostics.state.value = Diagnostics.state.value.copy(
-            screen = c.screen, score = c.score, instagramVersion = version, recent = classifier.recent,
+            app = appName(pkg), screen = c.screen, score = c.score, appVersion = version, recent = classifier.recent(pkg),
         )
-        rules.apps[INSTAGRAM]?.let { app ->
-            reels.onScreen(c.screen, c.score, root, app.homeTab) { ScreenDump(INSTAGRAM, version, windowClass, c.screen, root.dumpTree()) }
-            // Only while Instagram is in front: covers must never sit over another app.
-            val inFront = rootInActiveWindow?.packageName == INSTAGRAM
+        rules.apps[pkg]?.let { app ->
+            reels.onScreen(c.screen, c.score, root, app.homeTab) { ScreenDump(pkg, version, windowClass, c.screen, root.dumpTree()) }
+            // Only while the app is in front: covers must never sit over another app.
+            val inFront = rootInActiveWindow?.packageName == pkg
             val rects = if (inFront && prefs.coverFeedReels && prefs.protectionActive()) app.feedCovers?.rects(c.screen, q).orEmpty() else emptyList()
             main.post { overlays.showFeedCovers(rects) }
             // Re-check while covers are up: leaving Instagram or a still feed sends no events.
@@ -106,21 +113,20 @@ class AntiScrollService : AccessibilityService() {
         }
     }
 
-    /** Instagram's window, not our own overlays. */
-    private fun instagramRoot(): AccessibilityNodeInfo? =
-        rootInActiveWindow?.takeIf { it.packageName == INSTAGRAM }
-            ?: windows.firstNotNullOfOrNull { w -> w.root?.takeIf { it.packageName == INSTAGRAM } }
+    /** The window of a watched app (Instagram, TikTok), not our own overlays. */
+    private fun watchedRoot(): AccessibilityNodeInfo? =
+        rootInActiveWindow?.takeIf { it.packageName?.toString() in rules.apps }
+            ?: windows.firstNotNullOfOrNull { w -> w.root?.takeIf { it.packageName?.toString() in rules.apps } }
 
-    private fun instagramVersion(): Long {
+    private fun appVersion(pkg: String): Long {
         val now = System.currentTimeMillis()
-        if (now - igVersionReadAt > 60_000) {
-            igVersionReadAt = now
-            igVersion = runCatching {
-                val info = packageManager.getPackageInfo(INSTAGRAM, 0)
-                if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
-            }.getOrDefault(0)
-        }
-        return igVersion
+        versions[pkg]?.let { (code, readAt) -> if (now - readAt <= 60_000) return code }
+        val code = runCatching {
+            val info = packageManager.getPackageInfo(pkg, 0)
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        }.getOrDefault(0)
+        versions[pkg] = code to now
+        return code
     }
 
     private fun syncInspector() {
@@ -139,11 +145,12 @@ class AntiScrollService : AccessibilityService() {
 
     /** Saves Instagram's current view tree (IDs, classes, descriptions, bounds; no text) to app storage. */
     private fun dumpScreen() {
-        val root = instagramRoot()
+        val root = watchedRoot()
         val msg = if (root == null) {
-            "Open Instagram first"
+            "Open Instagram or TikTok first"
         } else {
-            val file = saveDump(this, ScreenDump(INSTAGRAM, instagramVersion(), windowClass, lastScreen, root.dumpTree()))
+            val pkg = root.packageName.toString()
+            val file = saveDump(this, ScreenDump(pkg, appVersion(pkg), windowClass, lastScreen, root.dumpTree()))
             "Saved ${file.name}"
         }
         main.post { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
@@ -178,6 +185,7 @@ class AndroidUiQuery(private val root: AccessibilityNodeInfo, override val windo
     override val screenHeight = Rect().also { root.getBoundsInScreen(it) }.height().takeIf { it > 0 }
     private val byId = HashMap<Pair<String, List<String>>, List<UiNode>>()
     private val byDesc = HashMap<Pair<String, List<String>>, List<UiNode>>()
+    private val byText = HashMap<Pair<String, List<String>>, List<UiNode>>()
 
     override fun nodesWithId(fullId: String, within: List<String>) = byId.getOrPut(fullId to within) {
         root.findVisibleById(fullId, within).map { it.toUiNode() }
@@ -185,6 +193,12 @@ class AndroidUiQuery(private val root: AccessibilityNodeInfo, override val windo
 
     override fun nodesWithDescription(desc: String, within: List<String>) = byDesc.getOrPut(desc to within) {
         root.findVisibleByDescription(desc, within).map { it.toUiNode() }
+    }
+
+    override fun nodesWithText(text: String, within: List<String>) = byText.getOrPut(text to within) {
+        root.findAccessibilityNodeInfosByText(text)
+            .filter { it.isVisibleToUser && it.text?.toString().equals(text, ignoreCase = true) && it.isInside(within) }
+            .map { it.toUiNode() }
     }
 }
 
@@ -236,12 +250,14 @@ fun saveDump(context: android.content.Context, dump: ScreenDump): File {
 }
 
 // shortcut: nodes are not recycled on API < 33 (GC reclaims them), recycle if profiling shows pressure.
-fun AccessibilityNodeInfo.toUiNode(children: List<UiNode> = emptyList()): UiNode {
+/** [screenHeight] > 0 keeps the node's text when it is a short label in a tab strip ([DumpLabels]). */
+fun AccessibilityNodeInfo.toUiNode(children: List<UiNode> = emptyList(), screenHeight: Int = 0): UiNode {
     val r = Rect().also { getBoundsInScreen(it) }
     return UiNode(
         id = viewIdResourceName,
         cls = className?.toString(),
         desc = contentDescription?.toString(),
+        text = text?.takeIf { DumpLabels.keep(it, r.top, r.bottom, screenHeight) }?.toString(),
         selected = isSelected,
         clickable = isClickable,
         visible = isVisibleToUser,
@@ -250,5 +266,5 @@ fun AccessibilityNodeInfo.toUiNode(children: List<UiNode> = emptyList()): UiNode
     )
 }
 
-fun AccessibilityNodeInfo.dumpTree(depth: Int = 0): UiNode =
-    toUiNode(if (depth > 80) emptyList() else (0 until childCount).mapNotNull { getChild(it)?.dumpTree(depth + 1) })
+fun AccessibilityNodeInfo.dumpTree(depth: Int = 0, screenHeight: Int = Rect().also { getBoundsInScreen(it) }.height()): UiNode =
+    toUiNode(if (depth > 80) emptyList() else (0 until childCount).mapNotNull { getChild(it)?.dumpTree(depth + 1, screenHeight) }, screenHeight)

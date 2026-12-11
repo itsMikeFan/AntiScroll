@@ -80,7 +80,7 @@ private fun DiagnosticsCard(prefs: Prefs) {
                 stringResource(
                     R.string.diag_state,
                     stringResource(if (d.running) R.string.diag_running else R.string.diag_not_running),
-                    if (d.instagramVersion > 0) d.instagramVersion.toString() else "—",
+                    if (d.appVersion > 0) "${d.app} ${d.appVersion}" else d.app,
                     d.rulesVersion,
                     d.screen,
                     d.recent.takeLast(6).joinToString(" → "),

@@ -81,17 +81,29 @@ sealed interface Signal {
         override val weight: Double,
         /** The node must be at least this share of the screen's height (a full-screen pager, not a thumbnail). */
         val minHeightFraction: Double? = null,
+        val topFraction: Double? = null,
     ) : Signal
 
     /**
      * An on-screen node with one of these exact content descriptions (per locale), inside a [within]
-     * container or in the bottom [bottomFraction] of the screen.
+     * container, in the bottom [bottomFraction] or in the top [topFraction] of the screen.
      */
     data class Description(
         val values: List<String>,
         val selected: Boolean?,
         val within: List<String>,
         val bottomFraction: Double?,
+        override val weight: Double,
+        val topFraction: Double? = null,
+    ) : Signal
+
+    /** Like [Description], but matching the node's visible text (TikTok labels its tabs with text). */
+    data class Text(
+        val values: List<String>,
+        val selected: Boolean?,
+        val within: List<String>,
+        val bottomFraction: Double?,
+        val topFraction: Double?,
         override val weight: Double,
     ) : Signal
 
@@ -115,12 +127,18 @@ sealed interface Signal {
             val sel = o["selected"]?.jsonPrimitive?.booleanOrNull
             val within = o.strings("within").map { fullId(pkg, it) }
             val bottom = o["bottomFraction"]?.jsonPrimitive?.doubleOrNull
+            val top = o["topFraction"]?.jsonPrimitive?.doubleOrNull
+            // Unscoped label matching hit captions and chats, so a container or a screen region is required.
+            val scoped = within.isNotEmpty() || bottom != null || top != null
             return when (val t = o.str("type")) {
-                "viewId" -> ViewId(o.strings("ids").map { fullId(pkg, it) }, sel, within, bottom, w, o["minHeightFraction"]?.jsonPrimitive?.doubleOrNull)
+                "viewId" -> ViewId(o.strings("ids").map { fullId(pkg, it) }, sel, within, bottom, w, o["minHeightFraction"]?.jsonPrimitive?.doubleOrNull, top)
                 "description" -> {
-                    // Unscoped description matching hit captions and chats, so a container or a screen region is required.
-                    require(within.isNotEmpty() || bottom != null) { "description signals need within or bottomFraction" }
-                    Description(o.strings("values"), sel, within, bottom, w)
+                    require(scoped) { "description signals need within, bottomFraction or topFraction" }
+                    Description(o.strings("values"), sel, within, bottom, w, top)
+                }
+                "text" -> {
+                    require(scoped) { "text signals need within, bottomFraction or topFraction" }
+                    Text(o.strings("values"), sel, within, bottom, top, w)
                 }
                 "windowClass" -> WindowClass(o.strings("contains"), w)
                 "previousScreen" -> PreviousScreen(

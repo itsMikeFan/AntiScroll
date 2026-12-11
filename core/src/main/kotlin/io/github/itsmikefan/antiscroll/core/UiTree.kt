@@ -2,11 +2,15 @@ package io.github.itsmikefan.antiscroll.core
 
 import kotlinx.serialization.json.*
 
-/** One on-screen view, as the accessibility tree reports it. Text content is never recorded. */
+/**
+ * One on-screen view, as the accessibility tree reports it. Text is recorded only for short labels
+ * in the tab and title strips (see [DumpLabels]), never for chats, captions or comments.
+ */
 data class UiNode(
     val id: String? = null,
     val cls: String? = null,
     val desc: String? = null,
+    val text: String? = null,
     val selected: Boolean = false,
     val clickable: Boolean = false,
     val bounds: List<Int>? = null, // left, top, right, bottom in screen pixels
@@ -35,6 +39,20 @@ interface UiQuery {
 
     /** Exact content-description match, inside the [within] containers when given. */
     fun nodesWithDescription(desc: String, within: List<String>): List<UiNode>
+
+    /** Exact visible-text match, inside the [within] containers when given. */
+    fun nodesWithText(text: String, within: List<String>): List<UiNode>
+}
+
+/** Text kept in dumps: labels up to this length in the top 20% or bottom 15% of the screen. */
+object DumpLabels {
+    const val TOP = 0.2
+    const val BOTTOM = 0.15
+    const val MAX_LENGTH = 24
+
+    fun keep(text: CharSequence?, top: Int, bottom: Int, screenHeight: Int): Boolean =
+        text != null && text.length <= MAX_LENGTH && screenHeight > 0 &&
+            (bottom <= screenHeight * TOP || top >= screenHeight * (1 - BOTTOM))
 }
 
 /** [UiQuery] over a saved tree: used by tests and golden dumps. */
@@ -65,6 +83,9 @@ class TreeQuery(
 
     override fun nodesWithDescription(desc: String, within: List<String>) =
         all.filter { it.node.desc.equals(desc, ignoreCase = true) }.inside(within).map { it.node }
+
+    override fun nodesWithText(text: String, within: List<String>) =
+        all.filter { it.node.text.equals(text, ignoreCase = true) }.inside(within).map { it.node }
 }
 
 /** A screen dump as the in-app Inspector saves it. */
@@ -104,6 +125,7 @@ data class ScreenDump(
             n.id?.let { put("id", it) }
             n.cls?.let { put("cls", it) }
             n.desc?.let { put("desc", it) }
+            n.text?.let { put("text", it) }
             if (n.selected) put("selected", true)
             if (n.clickable) put("clickable", true)
             if (!n.visible) put("visible", false)
@@ -115,6 +137,7 @@ data class ScreenDump(
             id = o.str("id"),
             cls = o.str("cls"),
             desc = o.str("desc"),
+            text = o.str("text"),
             selected = o["selected"]?.jsonPrimitive?.booleanOrNull ?: false,
             clickable = o["clickable"]?.jsonPrimitive?.booleanOrNull ?: false,
             visible = o["visible"]?.jsonPrimitive?.booleanOrNull ?: true,

@@ -35,6 +35,12 @@ A notification has a one-tap **Pause 15 min**.
 The app checks GitHub for a new release each time it opens (or tap **Check now**), verifies the
 download's SHA-256 and hands it to Android's installer.
 
+## TikTok (in progress)
+
+TikTok support is being built in steps (plan: For You and Following send you to Inbox; only videos sent to you in
+messages play). Step 1 only watches TikTok so Inspector can dump its screens: nothing in TikTok is blocked yet.
+TikTok's view IDs are obfuscated, so its rules will match tab labels by text and screen position.
+
 ## Fixing detection when Instagram changes
 
 Instagram's view IDs change between versions. The IDs shipped today are **unverified guesses**.

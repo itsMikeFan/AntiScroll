@@ -34,7 +34,7 @@ object Notifier {
         val paused = until > System.currentTimeMillis()
         val text = when {
             !prefs.consented -> return
-            prefs.inspector -> "Inspector mode: blocking is off. Open an Instagram screen, then tap Dump screen."
+            prefs.inspector -> "Inspector mode: blocking is off. Open an Instagram or TikTok screen, then tap Dump screen."
             paused -> "Paused until ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(until))}"
             else -> "Blocking Reels in Instagram"
         }

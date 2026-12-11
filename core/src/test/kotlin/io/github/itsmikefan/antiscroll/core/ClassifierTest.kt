@@ -118,6 +118,57 @@ class ClassifierTest {
     }
 
     @Test
+    fun textSignalsMatchLabelsInTheirScreenRegionOnly() {
+        val r = Rules.parse(
+            """{"schema":1,"apps":{"t":{"screens":[
+              {"screen":"FEED","threshold":2,"signals":[
+                {"type":"text","values":["Home"],"selected":true,"bottomFraction":0.15,"weight":1},
+                {"type":"text","values":["For You"],"topFraction":0.2,"weight":1}]}]}}}""",
+        )
+        fun screen(vararg kids: UiNode) = TreeQuery(UiNode(bounds = listOf(0, 0, 1000, 2000), children = kids.toList()), "t")
+        val home = UiNode(text = "Home", selected = true, bounds = listOf(0, 1900, 200, 2000))
+        val forYou = UiNode(text = "for you", bounds = listOf(500, 100, 700, 150))
+        assertEquals("FEED", Classifier(r).classify(screen(home, forYou), 0).screen)
+        // "For You" in a caption halfway down the screen is not the feed tab.
+        val caption = UiNode(text = "For You", bounds = listOf(0, 1000, 500, 1050))
+        assertEquals(UNKNOWN, Classifier(r).classify(screen(home, caption), 0).screen)
+        assertEquals(UNKNOWN, Classifier(r).classify(screen(home.copy(selected = false), forYou), 0).screen)
+        assertFailsWith<IllegalArgumentException> {
+            Rules.parse("""{"schema":1,"apps":{"p":{"screens":[{"screen":"S","threshold":1,"signals":[{"type":"text","values":["Home"],"weight":1}]}]}}}""")
+        }
+    }
+
+    @Test
+    fun historyIsKeptPerApp() {
+        see(thread)
+        see(friendReel)
+        // A TikTok screen in between must not hide the Instagram history, and vice versa.
+        see(TreeQuery(UiNode(), "com.zhiliaoapp.musically"), forMs = 5000)
+        assertEquals("REEL_VIEWER_DM_NEXT", see(swipedReel))
+        assertEquals(listOf(UNKNOWN), classifier.recent("com.zhiliaoapp.musically"))
+    }
+
+    @Test
+    fun tiktokIsWatchedButNothingIsBlockedYet() {
+        for (pkg in listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")) {
+            assertTrue(pkg in rules.apps, pkg)
+            val tabs = UiNode(bounds = listOf(0, 0, 1000, 2000), children = listOf(UiNode(text = "For You", bounds = listOf(0, 100, 200, 150))))
+            assertEquals(UNKNOWN, Classifier(rules).classify(TreeQuery(tabs, pkg), 0).screen)
+        }
+    }
+
+    @Test
+    fun dumpsKeepOnlyShortLabelsInTheTabStrips() {
+        assertTrue(DumpLabels.keep("For You", top = 100, bottom = 150, screenHeight = 2000))
+        assertTrue(DumpLabels.keep("Inbox", top = 1900, bottom = 2000, screenHeight = 2000))
+        assertFalse(DumpLabels.keep("see you at 8", top = 1000, bottom = 1050, screenHeight = 2000))
+        assertFalse(DumpLabels.keep("a long message typed in the composer box", top = 1900, bottom = 2000, screenHeight = 2000))
+        val withText = UiNode(text = "Inbox", bounds = listOf(0, 1900, 100, 2000))
+        val d = ScreenDump("com.zhiliaoapp.musically", 1, null, null, UiNode(children = listOf(withText)))
+        assertEquals(d, ScreenDump.fromJson(d.toJson()))
+    }
+
+    @Test
     fun dumpRoundTrips() {
         val d = golden("REELS_TAB")
         assertEquals(d, ScreenDump.fromJson(d.toJson()))

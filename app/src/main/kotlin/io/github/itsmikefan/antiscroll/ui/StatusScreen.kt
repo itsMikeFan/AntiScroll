@@ -153,7 +153,7 @@ private fun DetectionCard() {
     val d by Diagnostics.state.collectAsState()
     SectionCard(stringResource(R.string.detection_title)) {
         Text(stringResource(R.string.detection_unverified, d.rulesVersion))
-        if (d.instagramVersion > 0) Hint(stringResource(R.string.detection_instagram_version, d.instagramVersion))
+        if (d.appVersion > 0) Hint(stringResource(R.string.detection_app_version, d.app, d.appVersion))
         Hint(stringResource(R.string.detection_hint))
     }
 }

@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object Diagnostics {
     data class State(
         val running: Boolean = false,
+        /** The watched app last seen in front: Instagram or TikTok. */
+        val app: String = "—",
         val screen: String = "—",
         val score: Double = 0.0,
-        val instagramVersion: Long = 0,
+        val appVersion: Long = 0,
         val recent: List<String> = emptyList(),
         val rulesVersion: Int = 0,
         val lastDump: String? = null,

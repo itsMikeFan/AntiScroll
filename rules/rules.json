@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "rulesVersion": 6,
+  "rulesVersion": 7,
   "apps": {
     "com.instagram.android": {
       "_note": "Verified on Instagram 386421837 from Inspector dumps (rules/golden/*device*): the nav bar is tab_bar with feed_tab, clips_tab, direct_tab, search_tab and profile_tab, each reporting selected; the Reels tab viewer is clips_viewer_view_pager. DM thread (row_thread_composer_edittext) and the DM reel viewer are verified too: a friend's reel shows reel_viewer_message_composer (the reply bar), the reels you swipe to after it don't. Still unverified: reels opened from Explore, Search or a profile. Only on-screen views count; the bottom-15% clues are a fallback in case Instagram renames tab_bar.",
@@ -414,6 +414,14 @@
           "tab_bar"
         ]
       }
+    },
+    "com.zhiliaoapp.musically": {
+      "_note": "TikTok step 1: no screen rules yet, so nothing is blocked (every screen is UNKNOWN). The package is listed so the service watches TikTok and Inspector can dump it. Rules come from those dumps; TikTok's view IDs are obfuscated, so they will lean on text labels and position.",
+      "screens": []
+    },
+    "com.ss.android.ugc.trill": {
+      "_note": "TikTok step 1: no screen rules yet, so nothing is blocked (every screen is UNKNOWN). The package is listed so the service watches TikTok and Inspector can dump it. Rules come from those dumps; TikTok's view IDs are obfuscated, so they will lean on text labels and position.",
+      "screens": []
     }
   }
 }

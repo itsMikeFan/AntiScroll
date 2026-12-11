@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Strip personal data from an Inspector dump before it goes into rules/golden (the repo is public).
 
-Keeps structure, IDs, classes, bounds and state. Keeps a content description only when it is a
-generic Instagram label; usernames, captions, message previews and counts are dropped.
+Keeps structure, IDs, classes, bounds and state. Keeps a content description or text only when it is
+a generic Instagram or TikTok label; usernames, captions, message previews and counts are dropped.
 
     python3 tools/redact_dump.py IN.json rules/golden/com.instagram.android/HOME_FEED__device-x.json
 """
@@ -16,6 +16,9 @@ KEEP = {
     "Professional dashboard entry point", "Suggested for you", "More actions for this post",
     "Open camera to send  a photo or video message", "New, create highlight", "Your profile. No story",
     "Camera", "Gallery", "Voice message, press and hold to record", "Open emoji reaction sheet",
+    # TikTok: bottom bar, feed tabs, Inbox rows, video actions.
+    "Inbox", "Shop", "For You", "Following", "Explore", "LIVE", "Activity", "New followers",
+    "System notifications", "Messages", "Favorites", "Favourites", "Send", "Back", "Add",
 }
 # Generic labels with a count or a name inside: keep the label, drop the variable part.
 PATTERNS = [
@@ -33,12 +36,13 @@ def desc(d):
     return None
 
 def clean(n):
-    if n.get("desc") is not None:
-        d = desc(n["desc"])
-        if d is None:
-            del n["desc"]
-        else:
-            n["desc"] = d
+    for key in ("desc", "text"):
+        if n.get(key) is not None:
+            d = desc(n[key])
+            if d is None:
+                del n[key]
+            else:
+                n[key] = d
     for c in n.get("children", []):
         clean(c)
     return n

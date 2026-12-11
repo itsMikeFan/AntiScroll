@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AntiScroll</string>
-    <string name="a11y_description">AntiScroll watches which Instagram screen is open so it can block Reels and send you back to your feed. It only watches Instagram and never stores or sends anything Instagram shows. Not affiliated with Meta or Instagram.</string>
+    <string name="a11y_description">AntiScroll watches which Instagram or TikTok screen is open so it can block Reels and endless feeds. It only watches Instagram and TikTok and never sends anything they show anywhere. Not affiliated with Meta, Instagram or TikTok.</string>
     <string name="tab_status">Status</string>
     <string name="tab_protection">Protection</string>
     <string name="tab_settings">Settings</string>
@@ -12,7 +12,7 @@
     <string name="status_paused">Paused until %1$s</string>
     <string name="status_paused_body">Reels aren\'t blocked until then. You can resume early below.</string>
     <string name="status_inspector">Inspector mode</string>
-    <string name="status_inspector_body">Blocking is off while you save Instagram screens for diagnosis. Turn it off in Settings when you\'re done.</string>
+    <string name="status_inspector_body">Blocking is off while you save Instagram or TikTok screens for diagnosis. Turn it off in Settings when you\'re done.</string>
     <string name="finish_setup">Finish setup</string>
     <string name="turn_back_on">Turn on in Accessibility settings</string>
     <string name="pause_title">Pause</string>
@@ -27,7 +27,7 @@
     <string name="stat_blocked_total">Reels blocked in total</string>
     <string name="detection_title">Detection</string>
     <string name="detection_unverified">Rules version %1$d. Not yet checked on your phone.</string>
-    <string name="detection_instagram_version">Instagram version code %1$d</string>
+    <string name="detection_app_version">%1$s version code %2$d</string>
     <string name="detection_hint">Screen dumps from Settings › Diagnostics make detection exact for your Instagram.</string>
     <string name="instagram">Instagram</string>
     <string name="block_reels_tab">Block the Reels tab</string>
@@ -71,9 +71,9 @@
     <string name="diagnostics">Diagnostics</string>
     <string name="diag_running">running</string>
     <string name="diag_not_running">not running</string>
-    <string name="diag_state">Service: %1$s\nInstagram version code: %2$s\nRules version: %3$d\nCurrent screen: %4$s\nRecent: %5$s</string>
+    <string name="diag_state">Service: %1$s\nApp and version code: %2$s\nRules version: %3$d\nCurrent screen: %4$s\nRecent: %5$s</string>
     <string name="inspector">Inspector mode</string>
-    <string name="inspector_body">Pauses blocking and adds a Dump screen button over Instagram and in the notification.</string>
+    <string name="inspector_body">Pauses blocking and adds a Dump screen button over Instagram and TikTok and in the notification.</string>
     <string name="dumps_privacy">Dumps hold view IDs, class names, descriptions and positions, no message text. Descriptions can include usernames. They stay on this phone until you share them.</string>
     <string name="dumps_count">Saved dumps: %1$d</string>
     <string name="share_dumps">Share dumps</string>

@@ -30,7 +30,15 @@ object SystemSettings {
     /** Android 13+ greys out Accessibility for sideloaded apps until "Allow restricted settings". */
     val needsRestrictedSettings get() = Build.VERSION.SDK_INT >= 33
 
-    fun openAccessibility(context: Context) = context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    /** AntiScroll's own switch in Accessibility settings where the phone supports it, else the Accessibility list. */
+    fun accessibilityIntent(context: Context): Intent {
+        val details = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+            .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(context, AntiScrollService::class.java).flattenToString())
+        val resolves = context.packageManager.resolveActivity(details, 0) != null
+        return (if (resolves) details else Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    fun openAccessibility(context: Context) = context.startActivity(accessibilityIntent(context))
 
     fun openAppInfo(context: Context) = context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),

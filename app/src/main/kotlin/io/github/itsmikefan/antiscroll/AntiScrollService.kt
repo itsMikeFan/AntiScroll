@@ -58,6 +58,7 @@ class AntiScrollService : AccessibilityService() {
         thread = HandlerThread("antiscroll").apply { start() }
         worker = Handler(thread.looper)
         prefs = Prefs(this)
+        Notifier.cancelServiceOff(this)
         rules = Rules.parse(assets.open("rules.json").bufferedReader().use { it.readText() })
         classifier = Classifier(rules)
         overlays = Overlays(this)
@@ -165,6 +166,8 @@ class AntiScrollService : AccessibilityService() {
         }
         Diagnostics.state.value = Diagnostics.state.value.copy(running = false)
         instance = null
+        // Switched off or killed: say so now rather than at the next watch alarm. It clears on reconnect.
+        if (Prefs(this).consented) Notifier.showServiceOff(this)
         super.onDestroy()
     }
 }

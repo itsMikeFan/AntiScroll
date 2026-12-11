@@ -1,5 +1,6 @@
 package io.github.itsmikefan.antiscroll
 
+import io.github.itsmikefan.antiscroll.ui.SystemSettings
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,6 +17,7 @@ object Notifier {
     private const val ALERT_CHANNEL = "alerts"
     private const val STATUS_ID = 1
     private const val TRIP_ID = 2
+    private const val SERVICE_OFF_ID = 3
     const val ACTION_PAUSE = "io.github.itsmikefan.antiscroll.PAUSE"
     const val ACTION_RESUME = "io.github.itsmikefan.antiscroll.RESUME"
     const val ACTION_SAVE_DUMP = "io.github.itsmikefan.antiscroll.SAVE_DUMP"
@@ -60,6 +62,21 @@ object Notifier {
     }
 
     fun cancelAll(context: Context) = manager(context).cancelAll()
+
+    /** Tapping it opens AntiScroll's switch in Accessibility settings. */
+    fun showServiceOff(context: Context) {
+        val open = PendingIntent.getActivity(
+            context, SERVICE_OFF_ID, SystemSettings.accessibilityIntent(context), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = builder(context, ALERT_CHANNEL)
+            .setContentTitle("AntiScroll is off")
+            .setContentText("Its service is switched off, so Reels aren't blocked. Tap to turn it back on.")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+        manager(context).notify(SERVICE_OFF_ID, b.build())
+    }
+
+    fun cancelServiceOff(context: Context) = manager(context).cancel(SERVICE_OFF_ID)
 
     private fun builder(context: Context, channel: String) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_stat)

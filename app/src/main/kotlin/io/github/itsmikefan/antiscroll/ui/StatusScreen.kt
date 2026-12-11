@@ -72,7 +72,11 @@ fun StatusScreen(prefs: Prefs, onSetup: () -> Unit) {
             Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp))
         }
         Text(body, style = MaterialTheme.typography.bodyMedium)
-        if (!serviceOn) WideButton(stringResource(R.string.finish_setup), onClick = onSetup)
+        // Set up before: straight to the switch. Never set up: the guided setup.
+        if (!serviceOn) {
+            if (prefs.onboarded) WideButton(stringResource(R.string.turn_back_on)) { SystemSettings.openAccessibility(context) }
+            else WideButton(stringResource(R.string.finish_setup), onClick = onSetup)
+        }
     }
 
     if (serviceOn && !inspector) PauseCard(prefs, paused, time(pausedUntil))

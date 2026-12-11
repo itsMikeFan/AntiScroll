@@ -16,11 +16,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        ServiceWatch.schedule(this)
         setContent {
             val theme by ThemeStore.state(this)
             AntiScrollTheme(theme) {
                 Surface(Modifier.fillMaxSize()) { AntiScrollApp() }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ServiceWatch.check(this)
     }
 }
